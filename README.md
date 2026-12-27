@@ -1,3 +1,5 @@
+> **Repository sync status (27 Dec 2026):** the README, changelog, version guide, edition metadata, and workflow definitions are committed. The full engine source and tests are **not yet present on `main`**, so the GitHub repository is not yet a runnable source checkout. The complete v1.4.3 source bundle remains available as the separately built Source ZIP while source synchronization continues.
+
 # Neuralese Compression Engine (NCE)
 
 **NCE** is an offline-first, lossless, chunk-indexed archive engine. It uses a custom `.nce` container, native C11 codec components, and a Python standard-library control layer. No third-party Python packages or PIP installation are required.
