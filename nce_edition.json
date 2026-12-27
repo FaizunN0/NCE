@@ -1,0 +1,10 @@
+{
+  "edition_id": "balanced",
+  "display_name": "NCE Balanced Edition",
+  "version": "1.4.3-alpha",
+  "default_profile": "balanced",
+  "chunk_size_bytes": 1048576,
+  "workers": 1,
+  "stability": "recommended",
+  "description": "General-purpose default. Balanced chunk size and one worker."
+}
