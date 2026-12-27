@@ -1,0 +1,45 @@
+name: Build NCE editions
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "release/**"
+
+permissions:
+  contents: write
+
+env:
+  PYTHONDONTWRITEBYTECODE: "1"
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run test suite
+        run: python -B -m unittest discover -s tests -v
+      - name: Build source and editions
+        run: python -B tools/build_editions.py --output dist
+      - name: Upload workflow artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: NCE-${{ github.ref_name }}-editions
+          path: dist/*.zip
+          if-no-files-found: error
+          retention-days: 30
+      - name: Publish GitHub Release assets for release branches
+        if: startsWith(github.ref, 'refs/heads/release/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${GITHUB_REF_NAME#release/}"
+          gh release create "$TAG" dist/*.zip \\
+            --target "$GITHUB_SHA" \\
+            --title "NCE $TAG" \\
+            --generate-notes
