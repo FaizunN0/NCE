@@ -1,5 +1,3 @@
-> **Status sinkronisasi repositori (27 Desember 2026):** README, changelog, panduan versi, metadata edisi, serta definisi workflow sudah masuk ke branch `main`. Source engine lengkap dan folder tes **belum tersedia di branch `main`**, sehingga checkout GitHub belum bisa dijalankan sebagai source lengkap. Paket Source ZIP v1.4.3 yang berisi engine dan tes sudah dibangun terpisah dan diverifikasi; sinkronisasi file sumber ke repositori masih berlangsung.
-
 # Neuralese Compression Engine (NCE)
 
 NCE adalah engine arsip terkompresi **lossless** berbasis format `.nce`, dengan penyimpanan berbentuk chunk dan indeks objek. Tujuannya bukan sekadar membungkus ZIP, tetapi membangun format dan codec sendiri yang dapat diverifikasi, diperbarui, dan dibaca per rentang.
@@ -44,13 +42,14 @@ python -B nce.py verify arsip.nce
 - v1.4.0-alpha: TUI dan launcher.
 - v1.4.1-alpha: encoder/decoder LZSS native C yang mempertahankan bitstream lama.
 - v1.4.2-alpha: decoder ekspansi NWD1 native C.
-- v1.4.3-alpha: sistem edisi, dokumentasi, patch notes, dan packaging otomatis. Format arsip tidak berubah.
+- v1.4.3-alpha: sistem edisi, dokumentasi, patch notes, dan packaging otomatis.
+- v1.4.3-alpha.1: struktur source ditata ulang, API publik ditambahkan, build ZIP dibuat reproducible, dan semua edisi diuji ulang. Format arsip tidak berubah.
 
-Baca [README.md](README.md), [VERSIONS.md](VERSIONS.md), [CHANGELOG.md](CHANGELOG.md), [laporan rilis v1.4.3](NCE_V143_RELEASE_REPORT_ID.md), serta direktori [PATCH_NOTES](PATCH_NOTES).
+Baca [README.md](README.md), [VERSIONS.md](VERSIONS.md), [CHANGELOG.md](CHANGELOG.md), [laporan rilis v1.4.3](docs/releases/NCE_V143_RELEASE_REPORT_ID.md), [catatan penataan source](docs/releases/SOURCE_LAYOUT_REFACTOR.md), [laporan validasi struktur](docs/reports/NCE_SOURCE_LAYOUT_VALIDATION.md), serta direktori [patch notes](docs/releases/patch-notes).
 
 ## Validasi dan batasan
 
-Hasil engine v1.4.2 sudah diuji di Linux x86-64. Android/ARM/Termux, Windows, macOS, data natural 1 GiB, fault injection saat proses tulis, dan audit keamanan independen belum divalidasi. Lihat [laporan tes](NCE_V14_TEST_REPORT_ID.md) dan [laporan benchmark](NCE_V14_BENCHMARK_REPORT_ID.md).
+Hasil engine v1.4.2 sudah diuji di Linux x86-64. Android/ARM/Termux, Windows, macOS, data natural 1 GiB, fault injection saat proses tulis, dan audit keamanan independen belum divalidasi. Lihat [laporan tes](docs/reports/NCE_V14_TEST_REPORT_ID.md) dan [laporan benchmark](docs/reports/NCE_V14_BENCHMARK_REPORT_ID.md).
 
 ### Membuat ulang korpus benchmark sintetis
 
@@ -58,7 +57,20 @@ Agar paket unduhan tetap kecil, file korpus 15 MiB tidak digandakan ke setiap ed
 
 ```bash
 python -B tools/generate_synthetic_corpus.py
-python -B benchmarks/benchmark_compression_v13.py
+python -B benchmarks/suites/benchmark_compression_v13.py
 ```
 
 Korpus yang dibuat ulang adalah fixture baru dan tidak boleh dianggap identik byte dengan korpus laporan benchmark terdahulu.
+
+## Struktur source
+
+- `nce/core/`: engine arsip dan pipeline codec utama.
+- `nce/native/`: binding Python untuk codec C.
+- `native/c/`: source dan header C11.
+- `nce/interfaces/`: TUI.
+- `nce/config/`: konfigurasi edisi.
+- `tests/`: tes unit dan integrasi.
+- `benchmarks/suites/`: program benchmark; `benchmarks/results/`: hasil JSON historis.
+- `docs/`: arsitektur, format, panduan, riset, laporan, dan riwayat rilis.
+
+Nama modul lama di direktori utama tetap tersedia sebagai shim kompatibilitas.

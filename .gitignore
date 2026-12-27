@@ -1,0 +1,15 @@
+__pycache__/
+*.py[cod]
+*.so
+*.dylib
+*.dll
+*.build.txt
+*.tmp.so
+*.tmp
+*.part
+.DS_Store
+/dist/
+/corpus/
+/examples/
+.venv/
+venv/

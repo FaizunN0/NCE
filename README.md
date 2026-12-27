@@ -1,33 +1,37 @@
-> **Repository sync status (27 Dec 2026):** the README, changelog, version guide, edition metadata, and workflow definitions are committed. The full engine source and tests are **not yet present on `main`**, so the GitHub repository is not yet a runnable source checkout. The complete v1.4.3 source bundle remains available as the separately built Source ZIP while source synchronization continues.
-
 # Neuralese Compression Engine (NCE)
 
 **NCE** is an offline-first, lossless, chunk-indexed archive engine. It uses a custom `.nce` container, native C11 codec components, and a Python standard-library control layer. No third-party Python packages or PIP installation are required.
 
-> **Status: experimental alpha.** Compression ratios depend strongly on the input. The supplied benchmark fixtures are synthetic and do not guarantee similar results for arbitrary files.
+> **Status: experimental alpha.** NCE is being actively developed. Benchmark ratios depend strongly on the data. The supplied benchmark fixtures are synthetic and do not guarantee similar results for arbitrary files.
 
-## v1.4.3-alpha editions
+## Choose your edition
 
-All editions share the same engine, archive format, codec implementations, and features. The edition only selects a default resource profile.
+All editions use the same engine, archive format, and codec implementations. The only intentional difference is the **default compression profile** and its resource trade-off. You can change the profile later in the TUI or pass `--profile` in the CLI. Archives created by one edition can be opened by another compatible NCE edition.
 
-| Edition | Default profile | Chunk size | Workers | Intended use |
+| Download edition | Default profile | Chunk size | Workers | Best suited for |
 |---|---|---:|---:|---|
-| Low-Memory | `low-memory` | 256 KiB | 1 | Constrained RAM and conservative use |
-| Balanced | `balanced` | 1 MiB | 1 | General starting point |
-| Maximum-Ratio | `maximum-ratio` | 4 MiB | 1 | Testing larger chunks on compressible data; uses more working memory |
-| Swarm Experimental | `swarm` | 256 KiB | 2 | Experimental parallel-work comparison |
+| **Low-Memory** | `low-memory` | 256 KiB | 1 | Limited RAM, older phones, conservative use |
+| **Balanced** | `balanced` | 1 MiB | 1 | Most users; recommended starting point |
+| **Maximum-Ratio** | `maximum-ratio` | 4 MiB | 1 | Trying for smaller archives on compressible data; higher RAM use |
+| **Swarm Experimental** | `swarm` | 256 KiB | 2 | Testing multi-worker behavior; may not be faster |
 
-These are profile presets, not separate incompatible formats. Maximum-Ratio is not guaranteed to win on every input, and Swarm is not guaranteed to be faster. The profile can be overridden in the CLI or TUI.
+The four packages are generated from the same source tree. They are not separate forks and do not remove features. **Swarm is experimental**, and **Maximum-Ratio is not guaranteed to produce the smallest result for every file**.
+
+### Downloads
+
+Official tagged builds publish four ZIP assets on the [GitHub Releases page](https://github.com/FaizunN0/NCE/releases). Select the edition that matches your resource preference. If no release assets are shown yet, use the source checkout and follow the manual edition instructions below.
 
 ## Quick start
 
-Requirements: Python 3.10+ (standard library only). A C11 compiler is optional; native components are built locally when supported.
+Requirements: Python 3.10+ (standard library only). A C11 compiler is optional; when available, native components are compiled locally. Python reference paths remain available as fallback where supported.
 
 ```bash
 python -B nce.py
 ```
 
-Example commands:
+The TUI provides archive creation, open/list, verification, extraction, add/replace/delete, metadata updates, byte-range reads, compact, profile selection, and local diagnostics.
+
+CLI examples:
 
 ```bash
 python -B nce.py pack archive.nce file.txt
@@ -37,43 +41,73 @@ python -B nce.py verify archive.nce
 python -B nce.py extract archive.nce OBJECT_ID restored.txt
 ```
 
-The TUI includes create, open/list, verify, extract, add, replace, delete, metadata, byte-range read, compact, profile selection, and diagnostics.
+## Change the default edition
 
-## Engine history
+The file `nce_edition.json` controls the default profile for that copy of NCE. Choose one of `low-memory`, `balanced`, `maximum-ratio`, or `swarm`. You can still override it per command with `--profile`, or select another profile inside the TUI.
+
+## Versions
 
 - **v1.3.0-alpha** — indexed `.nce` archive and codec pipeline (codec IDs 0–5).
 - **v1.4.0-alpha** — line-oriented TUI and unified launcher.
-- **v1.4.1-alpha** — native C11 LZSS encoder/decoder, preserving the reference bitstream.
-- **v1.4.2-alpha** — native C11 NWD1 expansion decoder in the NCB1 pipeline.
-- **v1.4.3-alpha** — edition metadata, profile-specific distributions, documentation, and release packaging. No archive-format change.
+- **v1.4.1-alpha** — native C11 LZSS encoder/decoder, preserving the existing bitstream.
+- **v1.4.2-alpha** — native C11 NWD1 expansion decoder for the NCB1 pipeline.
+- **v1.4.3-alpha.1** — organized source tree, public Python API, reproducible ZIP builds, and validation of all editions. No archive-format change.
 
-See [CHANGELOG.md](CHANGELOG.md), [VERSIONS.md](VERSIONS.md), and [PATCH_NOTES/](PATCH_NOTES/).
+See [CHANGELOG.md](CHANGELOG.md), [VERSIONS.md](VERSIONS.md), and [patch notes](docs/releases/patch-notes/).
 
-## Testing and limitations
-
-Run the test suite with:
+## Test
 
 ```bash
 python -B -m unittest discover -s tests -v
 python -B nce.py --help
+python -B -m nce --help
 ```
 
-The reported v1.4.3 validation included 44 unit/regression tests and create/verify checks for each edition package. Performance figures are workload- and platform-specific; synthetic results are not universal guarantees.
+## Compatibility and limitations
 
-Linux x86-64 is the validated development environment for the current engine benchmarks. Android/ARM/Termux, Windows, macOS, large natural 1 GiB data, crash/power-loss injection, and independent security review remain unvalidated.
+- The v1.4 line retains the v1.3 archive format and codec IDs 0–5.
+- Native shared libraries are built from C source locally; platform binaries are not bundled.
+- Linux x86-64 is the currently validated environment for the v1.4.2 engine benchmarks.
+- Android/ARM/Termux, Windows, macOS, large natural 1 GiB data, crash/power-loss injection, and independent security review remain unvalidated.
+- Context predictor experiments order-1/order-2 were rejected for production because they increased payload sizes on the tested synthetic corpora.
 
-## Documentation
+## Project docs
 
-- [Version and edition guide](VERSIONS.md)
-- [Changelog](CHANGELOG.md)
-- [Indonesian README](README_ID.md)
-- [Project state](NCE_PROJECT_STATE.md)
-- [v1.4.3 verification report](NCE_V143_RELEASE_REPORT_ID.md)
-- [Roadmap](ROADMAP_V14_ID.md)
-- [Engine API contract](docs/ENGINE_API_CONTRACT_V14.md)
-- [Corpus provenance](CORPUS_PROVENANCE_ID.md)
-- [Contributing guide](CONTRIBUTING_ID.md)
+- Indonesian guide: [README_ID.md](README_ID.md)
+- Version selection: [VERSIONS.md](VERSIONS.md)
+- Project state: [docs/architecture/PROJECT_STATE.md](docs/architecture/PROJECT_STATE.md)
+- v1.4.3 release verification: [docs/releases/NCE_V143_RELEASE_REPORT_ID.md](docs/releases/NCE_V143_RELEASE_REPORT_ID.md)
+- Roadmap: [docs/architecture/ROADMAP_V14_ID.md](docs/architecture/ROADMAP_V14_ID.md)
+- API contract: [docs/architecture/ENGINE_API_CONTRACT_V14.md](docs/architecture/ENGINE_API_CONTRACT_V14.md)
+- Corpus provenance: [docs/benchmarks/CORPUS_PROVENANCE_ID.md](docs/benchmarks/CORPUS_PROVENANCE_ID.md)
+- Contributing: [contributing guide](docs/project/CONTRIBUTING_ID.md)
+- Source layout maintenance: [structure notes](docs/releases/SOURCE_LAYOUT_REFACTOR.md)
+- Layout and package validation: [validation report](docs/reports/NCE_SOURCE_LAYOUT_VALIDATION.md)
 
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+### Regenerate synthetic benchmark inputs
+
+The lightweight edition ZIPs omit the 15 MiB benchmark corpus to avoid duplicating large fixtures in every download. Regenerate the deterministic, assistant-authored test files when needed:
+
+```bash
+python -B tools/generate_synthetic_corpus.py
+python -B benchmarks/suites/benchmark_compression_v13.py
+```
+
+These regenerated inputs are fresh fixtures and should not be presented as byte-identical copies of any earlier report corpus.
+
+## Source tree
+
+- `nce/core/` — canonical archive engine and codec pipeline; the public `nce` package exports `NCEWriter`, `NCEReader`, and `NCEArchiveEditor`.
+- `nce/native/` — Python bindings to native C implementations.
+- `native/c/` — C11 sources and headers; compiled libraries are generated locally.
+- `nce/interfaces/` — terminal user interface.
+- `nce/config/` — edition/profile loading.
+- `tests/unit/`, `tests/integration/` — automated checks grouped by purpose.
+- `benchmarks/suites/`, `benchmarks/results/` — benchmark programs and recorded JSON results.
+- `docs/` — architecture, format, guides, research, reports, and release history.
+
+Legacy root-level module names are small compatibility shims. New integrations should import from the `nce` package where practical.

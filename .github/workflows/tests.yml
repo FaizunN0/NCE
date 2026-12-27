@@ -1,7 +1,8 @@
 name: NCE tests
 
 on:
-  workflow_dispatch:
+  push:
+  pull_request:
 
 permissions:
   contents: read
@@ -24,5 +25,7 @@ jobs:
         run: gcc --version
       - name: Run tests (no PIP dependencies)
         run: python -B -m unittest discover -s tests -v
-      - name: Verify CLI entry point
-        run: python -B nce.py --help
+      - name: Verify both entry points
+        run: |
+          python -B nce.py --help
+          python -B -m nce --help
