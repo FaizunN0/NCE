@@ -1,3 +1,5 @@
+> **Status sinkronisasi repositori (27 Desember 2026):** README, changelog, panduan versi, metadata edisi, serta definisi workflow sudah masuk ke branch `main`. Source engine lengkap dan folder tes **belum tersedia di branch `main`**, sehingga checkout GitHub belum bisa dijalankan sebagai source lengkap. Paket Source ZIP v1.4.3 yang berisi engine dan tes sudah dibangun terpisah dan diverifikasi; sinkronisasi file sumber ke repositori masih berlangsung.
+
 # Neuralese Compression Engine (NCE)
 
 NCE adalah engine arsip terkompresi **lossless** berbasis format `.nce`, dengan penyimpanan berbentuk chunk dan indeks objek. Tujuannya bukan sekadar membungkus ZIP, tetapi membangun format dan codec sendiri yang dapat diverifikasi, diperbarui, dan dibaca per rentang.
