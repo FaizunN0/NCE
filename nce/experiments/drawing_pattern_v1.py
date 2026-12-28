@@ -21,6 +21,8 @@ VERSION = 1
 COLUMNAR_VERSION = 2
 WORD_SLOT_VERSION = 3
 COLUMNAR_WORD_VERSION = 4
+COLUMNAR_DELTA_VERSION = 5
+COLUMNAR_WORD_DELTA_VERSION = 6
 _HEADER = struct.Struct("<4sBBBBIIII")
 MAX_RAW_BYTES = 4 * 1024 * 1024
 MAX_ENCODED_BYTES = 8 * 1024 * 1024
@@ -36,6 +38,7 @@ _DIGITS = 1
 _HEX = 2
 _ALNUM_ID = 3
 _WORD = 4  # variable Unicode/ASCII identifier-like word token
+_DELTA_DIGITS = 5  # columnar sequence of fixed-width decimal values
 
 _TOKEN_RE = re.compile(r"(?:\w+|[^\w\s]+|\s+)", re.UNICODE)
 _HEX_RE = re.compile(r"(?i)[0-9a-f]{8,}\Z")
@@ -85,6 +88,35 @@ def _varint_size(value: int) -> int:
         size += 1
         value >>= 7
     return size
+
+
+def _delta_column_plan(values: list[bytes]) -> tuple[int, int, list[int]] | None:
+    """Return (fixed_width, first_value, signed_deltas) when delta coding wins."""
+    if len(values) < 3:
+        return None
+    width = len(values[0])
+    if width < 2 or width > 10 or any(len(value) != width for value in values):
+        return None
+    numbers: list[int] = []
+    for value in values:
+        if not value.isascii() or not value.isdigit():
+            return None
+        number = int(value)
+        if number > 0x7FFFFFFF:
+            return None
+        numbers.append(number)
+
+    deltas = [current - previous for previous, current in zip(numbers, numbers[1:])]
+    if any(delta < -0x80000000 or delta > 0x7FFFFFFF for delta in deltas):
+        return None
+    zigzag = [delta * 2 if delta >= 0 else (-delta * 2) - 1 for delta in deltas]
+    delta_size = _varint_size(width) + _varint_size(numbers[0]) + sum(
+        _varint_size(value) for value in zigzag
+    )
+    literal_size = sum(_varint_size(len(value)) + len(value) for value in values)
+    if delta_size >= literal_size:
+        return None
+    return width, numbers[0], deltas
 
 
 def _slot_kind(
@@ -143,7 +175,7 @@ def _reference_record_size(template_id: int, slots: list[bytes]) -> int:
 
 def encode_with_report(
     raw: bytes, *, profile: str = "balanced", layout: str = "interleaved",
-    categorical_words: bool = False,
+    categorical_words: bool = False, numeric_deltas: bool = False,
 ) -> tuple[bytes | None, dict]:
     """Encode a structured-text sketch plus exact residual values.
 
@@ -165,6 +197,8 @@ def encode_with_report(
         raise ValueError("layout must be 'interleaved' or 'columnar'")
     if not isinstance(categorical_words, bool):
         raise TypeError("categorical_words must be bool")
+    if not isinstance(numeric_deltas, bool):
+        raise TypeError("numeric_deltas must be bool")
     raw = bytes(raw)
     if not raw or len(raw) > MAX_RAW_BYTES:
         return None, {
@@ -284,9 +318,40 @@ def encode_with_report(
         for line_index, _line, slots in occurrences:
             line_to_template[line_index] = (template_id, slots)
 
+    # Keep painted rows in source order for columnar storage and per-slot deltas.
+    columnar_rows: list[list[list[bytes]]] = [[] for _ in selected]
+    if layout == "columnar":
+        for line_index in range(len(lines)):
+            match = line_to_template.get(line_index)
+            if match is not None:
+                template_id, slots = match
+                columnar_rows[template_id].append(slots)
+
+    delta_columns: dict[tuple[int, int], tuple[int, int, list[int]]] = {}
+    delta_digit_columns = 0
+    if layout == "columnar" and numeric_deltas:
+        for template_id, parts in enumerate(selected):
+            rows = columnar_rows[template_id]
+            slot_index = 0
+            for part_index, part in enumerate(parts):
+                if isinstance(part, int):
+                    if part == _DIGITS:
+                        values = [row[slot_index] for row in rows]
+                        plan = _delta_column_plan(values)
+                        if plan is not None:
+                            parts[part_index] = _DELTA_DIGITS
+                            delta_columns[(template_id, slot_index)] = plan
+                            delta_digit_columns += 1
+                    slot_index += 1
+
     has_word_slots = any(_WORD in parts for parts in selected)
+    has_delta_slots = any(_DELTA_DIGITS in parts for parts in selected)
     if layout == "interleaved":
         wire_version = WORD_SLOT_VERSION if has_word_slots else VERSION
+    elif has_delta_slots:
+        wire_version = (
+            COLUMNAR_WORD_DELTA_VERSION if has_word_slots else COLUMNAR_DELTA_VERSION
+        )
     else:
         wire_version = COLUMNAR_WORD_VERSION if has_word_slots else COLUMNAR_VERSION
 
@@ -306,7 +371,6 @@ def encode_with_report(
 
     residual_bytes = 0
     painted_lines = 0
-    columnar_rows: list[list[list[bytes]]] = [[] for _ in selected]
     for line_index, text_line in enumerate(lines):
         line = text_line.encode("utf-8")
         match = line_to_template.get(line_index)
@@ -324,7 +388,7 @@ def encode_with_report(
                     _put_uvarint(len(value), out)
                     out.extend(value)
             else:
-                columnar_rows[template_id].append(slots)
+                pass  # rows were collected before template and delta planning
             residual_bytes += sum(len(value) for value in slots)
             painted_lines += 1
 
@@ -332,12 +396,24 @@ def encode_with_report(
     # Line references remain in exact source order; only residual storage moves.
     if layout == "columnar":
         for template_id, parts in enumerate(selected):
-            slot_count = sum(1 for part in parts if isinstance(part, int))
-            for slot_index in range(slot_count):
-                for slots in columnar_rows[template_id]:
-                    value = slots[slot_index]
-                    _put_uvarint(len(value), out)
-                    out.extend(value)
+            slot_index = 0
+            for part in parts:
+                if not isinstance(part, int):
+                    continue
+                rows = columnar_rows[template_id]
+                if part == _DELTA_DIGITS:
+                    width, first_value, deltas = delta_columns[(template_id, slot_index)]
+                    _put_uvarint(width, out)
+                    _put_uvarint(first_value, out)
+                    for delta in deltas:
+                        zigzag = delta * 2 if delta >= 0 else (-delta * 2) - 1
+                        _put_uvarint(zigzag, out)
+                else:
+                    for slots in rows:
+                        value = slots[slot_index]
+                        _put_uvarint(len(value), out)
+                        out.extend(value)
+                slot_index += 1
 
     payload = bytes(out)
     report = {
@@ -345,8 +421,13 @@ def encode_with_report(
         "algorithm": (
             "DPT1-template-residual-word-v3" if has_word_slots else "DPT1-template-residual-v1"
         ) if layout == "interleaved" else (
-            "DPT1-template-residual-columnar-word-v4"
-            if has_word_slots else "DPT1-template-residual-columnar-v2"
+            "DPT1-template-residual-columnar-word-delta-v6"
+            if has_word_slots and has_delta_slots else (
+                "DPT1-template-residual-columnar-delta-v5" if has_delta_slots else (
+                    "DPT1-template-residual-columnar-word-v4"
+                    if has_word_slots else "DPT1-template-residual-columnar-v2"
+                )
+            )
         ),
         "wire_version": wire_version,
         "layout": layout,
@@ -365,6 +446,8 @@ def encode_with_report(
             1 for parts in selected for part in parts if part == _WORD
         ),
         "categorical_words_enabled": categorical_words,
+        "numeric_deltas_enabled": numeric_deltas and layout == "columnar",
+        "delta_digit_columns": delta_digit_columns,
         "candidate_shapes_considered": len(candidates),
     }
     if len(payload) >= len(raw):
@@ -376,11 +459,12 @@ def encode_with_report(
 
 def encode(
     raw: bytes, *, profile: str = "balanced", layout: str = "interleaved",
-    categorical_words: bool = False,
+    categorical_words: bool = False, numeric_deltas: bool = False,
 ) -> bytes | None:
     """Convenience encoder; returns None unless the complete transform shrinks."""
     return encode_with_report(
-        raw, profile=profile, layout=layout, categorical_words=categorical_words
+        raw, profile=profile, layout=layout, categorical_words=categorical_words,
+        numeric_deltas=numeric_deltas,
     )[0]
 
 
@@ -394,8 +478,9 @@ def _decode_columnar(
     checksum: int,
     *,
     allow_words: bool,
+    allow_delta: bool,
 ) -> bytes:
-    """Decode v2/v4 row references followed by template-major slot columns."""
+    """Decode columnar row references followed by template-major slot columns."""
     records: list[tuple[int, bytes | int]] = []
     occurrences: list[list[int]] = [[] for _ in templates]
     slot_record_count = 0
@@ -431,6 +516,25 @@ def _decode_columnar(
         slot_kinds = [part for part in parts if isinstance(part, int)]
         rows = [[] for _ in occurrences[template_id]]
         for kind in slot_kinds:
+            if kind == _DELTA_DIGITS:
+                if not allow_delta or not rows:
+                    raise DrawingPatternError("delta digit slot is not permitted or has no rows")
+                width, pos = _get_uvarint(data, pos, limit=10)
+                first_value, pos = _get_uvarint(data, pos, limit=0x7FFFFFFF)
+                if width < 2 or len(str(first_value)) > width:
+                    raise DrawingPatternError("invalid delta digit column header")
+                number = first_value
+                first_bytes = str(number).zfill(width).encode("ascii")
+                rows[0].append(first_bytes)
+                for row_index in range(1, len(rows)):
+                    zigzag, pos = _get_uvarint(data, pos, limit=0xFFFFFFFF)
+                    delta = (zigzag >> 1) ^ -(zigzag & 1)
+                    number += delta
+                    if number < 0 or number > 0x7FFFFFFF or len(str(number)) > width:
+                        raise DrawingPatternError("delta digit reconstruction outside width")
+                    value = str(number).zfill(width).encode("ascii")
+                    rows[row_index].append(value)
+                continue
             for row_values in rows:
                 size, pos = _get_uvarint(data, pos, limit=MAX_TOKEN_BYTES)
                 if size == 0 or pos + size > len(data):
@@ -484,7 +588,8 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
     )
     if (
         magic != MAGIC or version not in (
-            VERSION, COLUMNAR_VERSION, WORD_SLOT_VERSION, COLUMNAR_WORD_VERSION
+            VERSION, COLUMNAR_VERSION, WORD_SLOT_VERSION, COLUMNAR_WORD_VERSION,
+            COLUMNAR_DELTA_VERSION, COLUMNAR_WORD_DELTA_VERSION
         )
         or profile_id not in _PROFILE_BY_ID
         or flags != 0 or reserved != 0
@@ -523,8 +628,10 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
                 parts.append(value)
             elif tag == _SLOT:
                 allowed_slots = (_DIGITS, _HEX, _ALNUM_ID)
-                if version in (WORD_SLOT_VERSION, COLUMNAR_WORD_VERSION):
+                if version in (WORD_SLOT_VERSION, COLUMNAR_WORD_VERSION, COLUMNAR_WORD_DELTA_VERSION):
                     allowed_slots += (_WORD,)
+                if version in (COLUMNAR_DELTA_VERSION, COLUMNAR_WORD_DELTA_VERSION):
+                    allowed_slots += (_DELTA_DIGITS,)
                 if pos >= len(encoded) or encoded[pos] not in allowed_slots:
                     raise DrawingPatternError("unknown template slot kind")
                 parts.append(encoded[pos])
@@ -536,10 +643,14 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
             raise DrawingPatternError("empty template")
         templates.append(parts)
 
-    if version in (COLUMNAR_VERSION, COLUMNAR_WORD_VERSION):
+    if version in (
+        COLUMNAR_VERSION, COLUMNAR_WORD_VERSION,
+        COLUMNAR_DELTA_VERSION, COLUMNAR_WORD_DELTA_VERSION,
+    ):
         return _decode_columnar(
             encoded, pos, templates, line_count, raw_size, profile_id, crc,
-            allow_words=version == COLUMNAR_WORD_VERSION,
+            allow_words=version in (COLUMNAR_WORD_VERSION, COLUMNAR_WORD_DELTA_VERSION),
+            allow_delta=version in (COLUMNAR_DELTA_VERSION, COLUMNAR_WORD_DELTA_VERSION),
         )
 
     output = bytearray()
@@ -591,6 +702,7 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
 
 __all__ = [
     "MAGIC", "VERSION", "COLUMNAR_VERSION", "WORD_SLOT_VERSION",
-    "COLUMNAR_WORD_VERSION", "DrawingPatternError",
+    "COLUMNAR_WORD_VERSION", "COLUMNAR_DELTA_VERSION",
+    "COLUMNAR_WORD_DELTA_VERSION", "DrawingPatternError",
     "encode", "encode_with_report", "decode",
 ]

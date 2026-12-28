@@ -160,6 +160,52 @@ class DrawingPatternV1Tests(unittest.TestCase):
         with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
             drawing_pattern_v1.decode(bytes(legacy), len(raw))
 
+    def test_columnar_numeric_delta_preserves_width_and_exact_bytes(self):
+        rows = [
+            f"event=seq sequence={index:06d} bytes={262144 + index * 17:08d}\\n"
+            for index in range(140)
+        ]
+        raw = "".join(rows).encode("ascii")
+        for categorical_words, expected_version in ((False, 5), (True, 6)):
+            payload, report = drawing_pattern_v1.encode_with_report(
+                raw, profile="balanced", layout="columnar",
+                categorical_words=categorical_words, numeric_deltas=True,
+            )
+            self.assertIsNotNone(payload, report)
+            self.assertEqual(report["wire_version"], expected_version)
+            self.assertGreater(report["delta_digit_columns"], 0)
+            self.assertTrue(report["numeric_deltas_enabled"])
+            self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
+
+    def test_numeric_delta_is_disabled_by_default_and_interleaved(self):
+        rows = [f"sequence={index:06d} bytes={100000 + index}\\n" for index in range(100)]
+        raw = "".join(rows).encode("ascii")
+        normal, normal_report = drawing_pattern_v1.encode_with_report(raw, layout="columnar")
+        interleaved, interleaved_report = drawing_pattern_v1.encode_with_report(
+            raw, layout="interleaved", numeric_deltas=True
+        )
+        self.assertIsNotNone(normal)
+        self.assertIsNotNone(interleaved)
+        self.assertEqual(normal_report["wire_version"], 2)
+        self.assertFalse(normal_report["numeric_deltas_enabled"])
+        self.assertEqual(interleaved_report["wire_version"], 1)
+        self.assertEqual(interleaved_report["delta_digit_columns"], 0)
+        self.assertEqual(drawing_pattern_v1.decode(normal, len(raw)), raw)
+        self.assertEqual(drawing_pattern_v1.decode(interleaved, len(raw)), raw)
+
+    def test_delta_digit_version_rejects_unsupported_slot_kind(self):
+        rows = [f"sequence={index:06d} bytes={100000 + index}\\n" for index in range(100)]
+        raw = "".join(rows).encode("ascii")
+        payload = drawing_pattern_v1.encode(
+            raw, profile="balanced", layout="columnar", numeric_deltas=True
+        )
+        self.assertIsNotNone(payload)
+        self.assertEqual(payload[4], 5)
+        legacy = bytearray(payload)
+        legacy[4] = 2
+        with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
+            drawing_pattern_v1.decode(bytes(legacy), len(raw))
+
     def test_columnar_corruption_and_trailing_bytes_are_rejected(self):
         raw = (b"event=write worker=1 bytes=4096\n" * 30)
         payload = drawing_pattern_v1.encode(raw, layout="columnar")
