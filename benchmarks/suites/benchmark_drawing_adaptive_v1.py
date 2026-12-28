@@ -21,6 +21,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from nce.experiments import drawing_v1, hybrid_selector_v1
+from nce.experiments.math_model_v1 import analyze_bytes
 from benchmarks.suites.benchmark_drawing_v1 import _decode_best
 from nce_engine_v13 import _compress_chunk_worker
 
@@ -39,9 +40,11 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
     budget_size_sums = [0] * (drawing_v1.MAX_ADAPTIVE_RULES + 1)
     selected_rule_counts = [0] * (drawing_v1.MAX_ADAPTIVE_RULES + 1)
     reconstructed = bytearray()
+    math_profile_rows = []
     chunks = [raw[i:i + chunk_size] for i in range(0, len(raw), chunk_size)] or [b""]
 
-    for block in chunks:
+    for block_index, block in enumerate(chunks):
+        math_profile_rows.append({"chunk_index": block_index, **analyze_bytes(block)})
         codec_by_payload: dict[tuple[bytes, int], int] = {}
         encode_call_count = 0
         adaptive_report: dict = {}
@@ -126,6 +129,7 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
         "additional_saved_bytes": saved_bytes,
         "additional_saved_percent": round(saved_bytes * 100 / baseline_bytes, 4) if baseline_bytes else 0.0,
         "exact_roundtrip": True,
+        "math_profile_by_chunk": math_profile_rows,
         "adaptive_rule_budget_size_sums": budget_size_sums,
         "selected_rule_count_distribution": selected_rule_counts,
         "max_python_tracemalloc_peak_bytes_per_chunk": max_python_peak,
@@ -196,6 +200,7 @@ def main() -> int:
     report = {
         "experiment": "Drawing adaptive grammar budget + NCE hybrid selector",
         "version": 1,
+        "math_model": "Empirical H0/H1 and byte-pattern profiles are diagnostic only; exact payload-size selection remains authoritative.",
         "grammar_search": {
             "minimum_rules": 0,
             "maximum_rules": drawing_v1.MAX_ADAPTIVE_RULES,
