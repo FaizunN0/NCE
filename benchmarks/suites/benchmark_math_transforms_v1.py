@@ -407,8 +407,16 @@ def _corpora(root: Path, include_generated: bool, generated_only: bool, self_tes
     if not generated_only:
         for relative in (
             "README_ID.md", "README.md", "CHANGELOG.md", "VERSIONS.md",
-            "docs/architecture/NCE_V13_COMPRESSION_DESIGN_ID.md",
-            "docs/reports/NCE_V14_BENCHMARK_REPORT_ID.md",
+            "docs/architecture/ENGINE_API_CONTRACT_V14.md",
+            "docs/architecture/NCE_TEXT_WORKSPACE_ARCHITECTURE_ID.md",
+            "docs/format/NCE_WORKSPACE_ENGINE_CONTRACT_V1_ID.md",
+            "docs/research/NCE_MATH_MODEL_LOSSLESS_V1_ID.md",
+            "docs/research/NCE_MATH_TRANSFORMS_V1_ID.md",
+            "docs/benchmarks/CORPUS_PROVENANCE_ID.md",
+            "nce/experiments/drawing_v1.py",
+            "nce/experiments/math_delta_v1.py",
+            "nce/experiments/multi_transform_selector_v1.py",
+            "nce/experiments/context_predictor_transform_v1.py",
         ):
             source = root / relative
             if source.is_file():
