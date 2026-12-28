@@ -11,6 +11,7 @@ import json
 import os
 import re
 import stat
+import shutil
 import tempfile
 import unicodedata
 from pathlib import Path, PurePosixPath
@@ -531,44 +532,76 @@ class WorkspaceReader:
             raise WorkspaceError("workspace output root cannot be a symbolic link")
         if output_root.exists() and not output_root.is_dir():
             raise WorkspaceError("workspace output root exists and is not a directory")
+        merge_existing = output_root.exists() and overwrite
         if output_root.exists() and not overwrite:
             raise WorkspaceError(f"workspace output root already exists: {output_root}")
-        output_root.mkdir(parents=True, exist_ok=True)
 
-        directories = [row for row in self._manifest["entries"] if row["type"] == "dir"]
-        directories.sort(key=lambda row: (len(PurePosixPath(row["path"]).parts), row["path"]))
-        for entry in directories:
-            relative = _safe_relative_path(entry["path"])
-            current = output_root
-            for part in PurePosixPath(relative).parts:
-                current = current / part
-                if current.is_symlink():
-                    raise WorkspaceError("refusing to traverse a symbolic link during unpack")
-                current.mkdir(exist_ok=True)
+        staging_root: Path | None = None
+        if merge_existing:
+            working_root = output_root
+        else:
+            staging_root = Path(tempfile.mkdtemp(
+                prefix=f".{root_info['name']}.ncew-",
+                suffix=".tmp",
+                dir=target_root,
+            ))
+            working_root = staging_root
 
-        file_count = 0
-        for entry in self._file_entries.values():
-            relative = _safe_relative_path(entry["path"])
-            current = output_root
-            parts = PurePosixPath(relative).parts
-            for part in parts[:-1]:
-                current = current / part
-                if current.is_symlink():
-                    raise WorkspaceError("refusing to traverse a symbolic link during unpack")
-                current.mkdir(exist_ok=True)
-                if not current.is_dir():
-                    raise WorkspaceError("a parent path is not a directory")
-            target = current / parts[-1]
-            if target.is_symlink():
-                raise WorkspaceError("refusing to replace a symbolic link during unpack")
-            _extract_verified(self._reader, entry, target, overwrite)
-            file_count += 1
+        try:
+            directories = [row for row in self._manifest["entries"] if row["type"] == "dir"]
+            directories.sort(key=lambda row: (len(PurePosixPath(row["path"]).parts), row["path"]))
+            for entry in directories:
+                relative = _safe_relative_path(entry["path"])
+                current = working_root
+                for part in PurePosixPath(relative).parts:
+                    current = current / part
+                    if current.is_symlink():
+                        raise WorkspaceError("refusing to traverse a symbolic link during unpack")
+                    current.mkdir(exist_ok=True)
 
-        return {
-            "output_root": str(output_root),
-            "files_extracted": file_count,
-            "directories_created": len(directories) + 1,
-        }
+            file_count = 0
+            for entry in self._file_entries.values():
+                relative = _safe_relative_path(entry["path"])
+                current = working_root
+                parts = PurePosixPath(relative).parts
+                for part in parts[:-1]:
+                    current = current / part
+                    if current.is_symlink():
+                        raise WorkspaceError("refusing to traverse a symbolic link during unpack")
+                    current.mkdir(exist_ok=True)
+                    if not current.is_dir():
+                        raise WorkspaceError("a parent path is not a directory")
+                target = current / parts[-1]
+                if target.is_symlink():
+                    raise WorkspaceError("refusing to replace a symbolic link during unpack")
+                _extract_verified(self._reader, entry, target, overwrite)
+                file_count += 1
+
+            if staging_root is not None:
+                # Reserve the final name only after every file has been verified.
+                try:
+                    output_root.mkdir()
+                except FileExistsError as exc:
+                    raise WorkspaceError(f"workspace output root appeared during unpack: {output_root}") from exc
+                try:
+                    os.replace(staging_root, output_root)
+                    staging_root = None
+                except Exception:
+                    try:
+                        output_root.rmdir()
+                    except OSError:
+                        pass
+                    raise
+
+            return {
+                "output_root": str(output_root),
+                "files_extracted": file_count,
+                "directories_created": len(directories) + 1,
+            }
+        finally:
+            if staging_root is not None:
+                shutil.rmtree(staging_root, ignore_errors=True)
+
 
 
 __all__ = [
