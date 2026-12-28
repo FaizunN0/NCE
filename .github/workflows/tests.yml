@@ -31,6 +31,10 @@ jobs:
         run: |
           python -B nce.py --help
           python -B -m nce --help
+      - name: Inspect existing archive writer and reader API
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B -c "import inspect, nce; print('NCEWriter', inspect.signature(nce.NCEWriter)); print('NCEReader', inspect.signature(nce.NCEReader)); print('NCEArchiveEditor', inspect.signature(nce.NCEArchiveEditor)); [(print(cls.__name__ + '.' + name, inspect.signature(getattr(cls, name)))) for cls in (nce.NCEWriter, nce.NCEReader, nce.NCEArchiveEditor) for name in ('add_file','add_bytes','finalize','list_objects','read_object','read_range','verify','extract_object','replace_file','delete_object','update_metadata','compact') if hasattr(cls, name)]"
       - name: Smoke-test Drawing benchmark harness
         run: |
           python -B benchmarks/suites/benchmark_drawing_v1.py --output /tmp/nce-drawing-v1-smoke.json
