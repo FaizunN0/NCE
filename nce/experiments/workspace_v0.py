@@ -132,7 +132,8 @@ def _scan_source(source: Path) -> tuple[str, str, list[dict[str, Any]], list[tup
 def _validate_manifest(manifest: Any) -> dict[str, Any]:
     if not isinstance(manifest, dict):
         raise WorkspaceError("workspace manifest must be a JSON object")
-    if manifest.get("magic") != MAGIC or manifest.get("version") != VERSION:
+    version = manifest.get("version")
+    if manifest.get("magic") != MAGIC or not isinstance(version, int) or isinstance(version, bool) or version != VERSION:
         raise WorkspaceError("unsupported Workspace magic or version")
     root = manifest.get("root")
     if not isinstance(root, dict):
@@ -148,6 +149,7 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
     seen_paths: set[str] = set()
     object_ids: set[str] = set()
     path_types: dict[str, str] = {}
+    casefold_prefixes: dict[str, str] = {}
     clean_entries: list[dict[str, Any]] = []
     for row in entries:
         if not isinstance(row, dict):
@@ -155,6 +157,14 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
         entry_type = row.get("type")
         relative = _safe_relative_path(row.get("path"))
         folded = relative.casefold()
+        parts = PurePosixPath(relative).parts
+        for index in range(1, len(parts) + 1):
+            prefix = PurePosixPath(*parts[:index]).as_posix()
+            prefix_key = prefix.casefold()
+            prior_prefix = casefold_prefixes.get(prefix_key)
+            if prior_prefix is not None and prior_prefix != prefix:
+                raise WorkspaceError("path component collides after case-fold normalization")
+            casefold_prefixes[prefix_key] = prefix
         if folded in seen_paths:
             raise WorkspaceError("duplicate path in workspace manifest")
         seen_paths.add(folded)
