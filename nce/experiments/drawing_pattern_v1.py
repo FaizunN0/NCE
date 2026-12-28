@@ -334,7 +334,12 @@ def encode_with_report(
     payload = bytes(out)
     report = {
         "eligible": True,
-        "algorithm": "DPT1-template-residual-v1" if wire_version == VERSION else "DPT1-template-residual-columnar-v2",
+        "algorithm": (
+            "DPT1-template-residual-word-v3" if has_word_slots else "DPT1-template-residual-v1"
+        ) if layout == "interleaved" else (
+            "DPT1-template-residual-columnar-word-v4"
+            if has_word_slots else "DPT1-template-residual-columnar-v2"
+        ),
         "wire_version": wire_version,
         "layout": layout,
         "profile": profile,

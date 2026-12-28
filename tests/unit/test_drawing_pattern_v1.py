@@ -123,6 +123,10 @@ class DrawingPatternV1Tests(unittest.TestCase):
                     self.assertIsNotNone(payload, report)
                     self.assertGreater(report["categorical_word_slots"], 0)
                     self.assertEqual(report["wire_version"], expected_version)
+                    self.assertIn(
+                        "word-v3" if layout == "interleaved" else "word-v4",
+                        report["algorithm"],
+                    )
                     self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
 
     def test_word_slot_wire_version_is_required(self):
