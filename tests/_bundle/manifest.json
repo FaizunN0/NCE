@@ -1,0 +1,67 @@
+[
+  {
+    "bundle_files": [
+      "integration_archive_test_v13.part00.b64",
+      "integration_archive_test_v13.part01.b64",
+      "integration_archive_test_v13.part02.b64"
+    ],
+    "target": "tests/integration/archive/test_v13.py",
+    "sha256": "633f3a45e808445e0b3b57a7c470bd831177d505437faa149af77062b6d3f82d"
+  },
+  {
+    "bundle_files": [
+      "integration_native_build_concurrency.py.gz.b64"
+    ],
+    "target": "tests/integration/test_v143_native_build_concurrency.py",
+    "sha256": "2b6ed6b6da78aebb632b45801227b894be1a8a4ceeb762bccd96b54b51401e52"
+  },
+  {
+    "bundle_files": [
+      "integration_test_v14_tui.py.gz.b64"
+    ],
+    "target": "tests/integration/test_v14_tui.py",
+    "sha256": "96c877ecfb4f0d19e241a1145383168da91b7f46fbbe6e24ef44bef32e63772b"
+  },
+  {
+    "bundle_files": [
+      "unit_native_lzss.py.gz.b64"
+    ],
+    "target": "tests/unit/codecs/test_v14_native_lzss.py",
+    "sha256": "f2d76d829683f3620645c7f594de188ce756b61ea500b00d1cb537323281ecf6"
+  },
+  {
+    "bundle_files": [
+      "unit_native_worddict_decode.py.gz.b64"
+    ],
+    "target": "tests/unit/codecs/test_v14_native_worddict_decode.py",
+    "sha256": "3fafec1b87f46286415bc3b0d59c5c9ef781c1988b488e16ea58048b0e4d4874"
+  },
+  {
+    "bundle_files": [
+      "unit_package_reproducibility.py.gz.b64"
+    ],
+    "target": "tests/unit/test_package_reproducibility.py",
+    "sha256": "8651b07deb1e398d989451e9d380dd57e780be1154707a39151201e00ff5af9c"
+  },
+  {
+    "bundle_files": [
+      "unit_project_layout.py.gz.b64"
+    ],
+    "target": "tests/unit/test_project_layout.py",
+    "sha256": "c53eaedbf8e74bc4c5499f39b53d0d991e7305df49850e2aaff79202be9287b2"
+  },
+  {
+    "bundle_files": [
+      "unit_v143_editions.py.gz.b64"
+    ],
+    "target": "tests/unit/test_v143_editions.py",
+    "sha256": "07cc441ce6b6a49076df21ccff8ab2bd557fd158d20cf460292cac7ea7e34247"
+  },
+  {
+    "bundle_files": [
+      "unit_context_predictor.py.gz.b64"
+    ],
+    "target": "tests/unit/test_v14_context_predictor.py",
+    "sha256": "9170986b56bbd75161f912089aa80e82e4413cea9a2d42672a4eeea93b32e450"
+  }
+]
