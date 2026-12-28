@@ -21,7 +21,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 from nce.experiments import drawing_v1, hybrid_selector_v1
-from nce.experiments.math_model_v1 import analyze_bytes
+from nce.experiments.math_model_v1 import (CandidateCost, analyze_bytes, choose_candidate, pareto_frontier)
 from benchmarks.suites.benchmark_drawing_v1 import _decode_best
 from nce_engine_v13 import _compress_chunk_worker
 
@@ -35,6 +35,7 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
     max_python_peak = 0
     baseline_seconds = 0.0
     adaptive_transform_seconds = 0.0
+    adaptive_transform_ns = 0
     drawing_inner_seconds = 0.0
     drawing_decode_seconds = 0.0
     budget_size_sums = [0] * (drawing_v1.MAX_ADAPTIVE_RULES + 1)
@@ -48,12 +49,16 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
         codec_by_payload: dict[tuple[bytes, int], int] = {}
         encode_call_count = 0
         adaptive_report: dict = {}
+        encoded_candidates: list[dict] = []
 
         def nce_encode(data: bytes) -> bytes:
             nonlocal encode_call_count, baseline_seconds, drawing_inner_seconds
+            start_ns = time.perf_counter_ns()
             start = time.perf_counter()
             payload, codec_id, _ = _compress_chunk_worker(data, "native")
             elapsed = time.perf_counter() - start
+            elapsed_ns = time.perf_counter_ns() - start_ns
+            encoded_candidates.append({"payload": payload, "size": len(data), "codec_id": codec_id, "encode_ns": elapsed_ns})
             if encode_call_count == 0:
                 baseline_seconds += elapsed
             else:
@@ -63,10 +68,12 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
             return payload
 
         def adaptive_drawing_encode(data: bytes) -> bytes | None:
-            nonlocal adaptive_transform_seconds, adaptive_report
+            nonlocal adaptive_transform_seconds, adaptive_transform_ns, adaptive_report
+            start_ns = time.perf_counter_ns()
             start = time.perf_counter()
             transformed, adaptive_report = drawing_v1.encode_adaptive(data)
             adaptive_transform_seconds += time.perf_counter() - start
+            adaptive_transform_ns += time.perf_counter_ns() - start_ns
             return transformed
 
         tracemalloc.start()
@@ -99,16 +106,41 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
                 raise SystemExit("missing codec identifier for benchmark payload")
             return _decode_best(payload, codec_id, expected_size)
 
-        start = time.perf_counter()
-        restored = hybrid_selector_v1.decode_selected(
-            selection,
-            nce_decode,
-            drawing_decode=drawing_v1.decode,
-        )
-        if selection.drawing_selected:
-            drawing_decode_seconds += time.perf_counter() - start
+        direct_entry = encoded_candidates[0]
+        decode_start = time.perf_counter_ns()
+        direct_restored = nce_decode(direct_entry["payload"], len(block))
+        direct_decode_ns = time.perf_counter_ns() - decode_start
+        if direct_restored != block:
+            raise SystemExit(f"direct NCE round-trip mismatch: {name}")
+        candidate_costs = [CandidateCost(
+            name="NCE", payload_bytes=selection.baseline_payload_bytes,
+            encode_ns=direct_entry["encode_ns"], decode_ns=direct_decode_ns,
+            peak_memory_bytes=python_peak, exact_roundtrip=True, complexity_rank=0,
+        )]
+        drawing_decode_ns = 0
+        if selection.drawing_candidate_bytes is not None:
+            inner_entry = encoded_candidates[1]
+            intermediate_size = adaptive_report["selected_bytes"]
+            decode_start = time.perf_counter_ns()
+            intermediate = nce_decode(inner_entry["payload"], intermediate_size)
+            drawing_restored = drawing_v1.decode(intermediate, len(block))
+            drawing_decode_ns = time.perf_counter_ns() - decode_start
+            if drawing_restored != block:
+                raise SystemExit(f"Drawing + NCE round-trip mismatch: {name}")
+            candidate_costs.append(CandidateCost(
+                name="Drawing+NCE", payload_bytes=selection.drawing_candidate_bytes,
+                encode_ns=adaptive_transform_ns + inner_entry["encode_ns"],
+                decode_ns=drawing_decode_ns, peak_memory_bytes=python_peak,
+                exact_roundtrip=True, complexity_rank=1,
+            ))
+            if selection.drawing_selected:
+                drawing_decode_seconds += drawing_decode_ns / 1_000_000_000
+
+        frontier_names = [item.name for item in pareto_frontier(candidate_costs)]
+        math_preferred = choose_candidate(candidate_costs)
+        restored = drawing_restored if selection.drawing_selected else direct_restored
         if restored != block:
-            raise SystemExit(f"hybrid round-trip mismatch: {name}")
+            raise SystemExit(f"hybrid selected-output round-trip mismatch: {name}")
         reconstructed.extend(restored)
 
     if bytes(reconstructed) != raw:
@@ -130,6 +162,12 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
         "additional_saved_percent": round(saved_bytes * 100 / baseline_bytes, 4) if baseline_bytes else 0.0,
         "exact_roundtrip": True,
         "math_profile_by_chunk": math_profile_rows,
+        "cost_model": {
+            "pareto_frontier_candidates": frontier_names,
+            "mathematical_preference": math_preferred.name,
+            "selector_choice": "Drawing+NCE" if selection.drawing_selected else "NCE",
+            "preference_matches_selector": math_preferred.name == ("Drawing+NCE" if selection.drawing_selected else "NCE"),
+        },
         "adaptive_rule_budget_size_sums": budget_size_sums,
         "selected_rule_count_distribution": selected_rule_counts,
         "max_python_tracemalloc_peak_bytes_per_chunk": max_python_peak,
