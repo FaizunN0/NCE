@@ -62,6 +62,16 @@ python -B benchmarks/suites/benchmark_compression_v13.py
 
 Korpus yang dibuat ulang adalah fixture baru dan tidak boleh dianggap identik byte dengan korpus laporan benchmark terdahulu.
 
+## Riset Drawing Text Engine
+
+**Pembaruan 28 Desember 2026:** Drawing sekarang memiliki dua jalur eksperimen teks: DRW1 untuk token/grammar dan DPT1 Pattern Canvas untuk template baris + residual. Keduanya belum menjadi codec arsip NCE.
+
+- [Status utama, arsitektur, hasil benchmark, dan roadmap Drawing](docs/research/DRAWING_TEXT_ENGINE_STATUS_ID.md)
+- [Indeks dokumentasi riset](docs/research/README_ID.md)
+- Source: `nce/experiments/drawing_v1.py` dan `nce/experiments/drawing_pattern_v1.py`
+
+Benchmark terakhir menjalankan 21 kombinasi DPT1 (7 korpus × 3 profil), semuanya exact round-trip. Namun total kandidat Pattern + NCE masih 446–1.190 byte lebih besar daripada NCE langsung pada korpus diagnostik tersebut. Drawing belum dinyatakan menang dan belum diaktifkan di encoder utama.
+
 ## Struktur source
 
 - `nce/core/`: engine arsip dan pipeline codec utama.

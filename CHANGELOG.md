@@ -2,6 +2,14 @@
 
 This file summarizes user-visible changes. Detailed release notes are in [release patch notes](docs/releases/patch-notes/).
 
+## Unreleased — research updates (2026-12-28)
+
+- Added Drawing Pattern Canvas v1, an experimental text-only template/residual transform with FAST, BALANCED, and MASTER detector profiles.
+- Added exact residual reconstruction tests and a seven-corpus / three-profile CI benchmark.
+- Added Drawing Text Engine status documentation and a research documentation index.
+- Drawing remains experimental and is not connected to the standard NCE archive writer. The latest diagnostic benchmark passed all 21 exact round-trips but did not beat direct NCE in aggregate.
+- No archive-format, codec-ID, stable writer, or stable reader change.
+
 ## 1.4.3-alpha.1 — Source layout and reproducible packaging
 - Organized implementation under `nce/`, native C sources under `native/c/`, and split tests/benchmarks/docs by purpose.
 - Added backwards-compatible root import shims and public imports from `nce`.

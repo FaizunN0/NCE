@@ -99,6 +99,16 @@ python -B benchmarks/suites/benchmark_compression_v13.py
 
 These regenerated inputs are fresh fixtures and should not be presented as byte-identical copies of any earlier report corpus.
 
+## Drawing Text Engine research
+
+**Documentation review: 28 December 2026.** Drawing is currently a text-only research project with two experimental paths: DRW1 token/grammar transforms and DPT1 line-template + exact-residual reconstruction. Neither is integrated into the standard NCE archive writer.
+
+- [Drawing Text Engine status, architecture, benchmark results and roadmap](docs/research/DRAWING_TEXT_ENGINE_STATUS_ID.md) (Indonesian)
+- [Research documentation index](docs/research/README_ID.md) (Indonesian)
+- Source: `nce/experiments/drawing_v1.py` and `nce/experiments/drawing_pattern_v1.py`
+
+The latest DPT1 run passed exact round-trip for all 21 corpus/profile cases, but its aggregate candidate payload remained 446–1,190 bytes larger than direct NCE on the diagnostic fixtures. Drawing is not promoted to the production encoder.
+
 ## Source tree
 
 - `nce/core/` — canonical archive engine and codec pipeline; the public `nce` package exports `NCEWriter`, `NCEReader`, and `NCEArchiveEditor`.

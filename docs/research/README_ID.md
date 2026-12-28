@@ -1,0 +1,41 @@
+# Indeks dokumentasi riset NCE
+
+Dokumen riset adalah eksperimen dan tidak otomatis menjadi fitur rilis. Periksa status, batas kompatibilitas, source, tes, dan benchmark setiap eksperimen.
+
+## Fokus aktif — Drawing Text Engine
+
+**Status:** penelitian aktif pada branch `experiment/drawing-v1`; ruang lingkup teks saja; belum menjadi codec arsip NCE.
+
+- [Status utama Drawing Text Engine](DRAWING_TEXT_ENGINE_STATUS_ID.md) — arsitektur, implementasi, profil, hasil benchmark, metrik, batasan, dan roadmap.
+- [DRW1 grammar awal](DRAWING_V1_EXPERIMENT_ID.md) — catatan historis tokenizer, vocabulary, grammar, dan hasil awal.
+- [DRW1 adaptive + hybrid](DRAWING_ADAPTIVE_HYBRID_V1_ID.md) — eksperimen grammar budget dan selector.
+
+Source:
+- `nce/experiments/drawing_v1.py`
+- `nce/experiments/drawing_pattern_v1.py`
+
+Benchmark:
+- `benchmarks/suites/benchmark_drawing_v2.py`
+- `benchmarks/suites/benchmark_drawing_pattern_v1.py`
+
+Tes:
+- `tests/unit/test_drawing_v1.py`
+- `tests/unit/test_drawing_adaptive_v1.py`
+- `tests/unit/test_drawing_adaptive_v2.py`
+- `tests/unit/test_drawing_pattern_v1.py`
+
+## Riset codec dan transform lain
+
+| Dokumen | Ruang lingkup |
+|---|---|
+| [NCE native hybrid memory](NCE_NATIVE_HYBRID_MEMORY_V1_ID.md) | Lifecycle buffer, workspace memori, dan pilihan codec hybrid |
+| [NCE mathematical model](NCE_MATH_MODEL_LOSSLESS_V1_ID.md) | Entropy dan profil struktur byte; estimasi bukan rasio terjamin |
+| [NCE math transforms](NCE_MATH_TRANSFORMS_V1_ID.md) | Transformasi modular dan selector multi-transform |
+
+## Aturan membaca laporan
+
+1. Bedakan fixture sintetis dan korpus alami independen.
+2. Hitung payload lengkap setelah seluruh descriptor/header.
+3. Wajib verifikasi byte-identik.
+4. Sertakan waktu encode/decode, peak RSS, environment, commit, dan hash input.
+5. Eksperimen tidak mengubah writer, reader, codec ID, atau format arsip utama sebelum ada keputusan kompatibilitas.
