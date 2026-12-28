@@ -34,6 +34,7 @@ Tes:
 |---|---|
 | [NCE native hybrid memory](NCE_NATIVE_HYBRID_MEMORY_V1_ID.md) | Lifecycle buffer, workspace memori, dan pilihan codec hybrid |
 | [Native LZSS chain-search v15](NCE_NATIVE_LZSS_CHAIN_V15_ID.md) | Eksperimen pencarian match chain LZSS native; bukan default produksi |
+| [Native BMTF memory v14](NCE_NATIVE_BMTF_MEMORY_V14_ID.md) | Reuse rank scratch untuk mengurangi satu array O(n), output NBM1 identik |
 | [NCE mathematical model](NCE_MATH_MODEL_LOSSLESS_V1_ID.md) | Entropy dan profil struktur byte; estimasi bukan rasio terjamin |
 | [NCE math transforms](NCE_MATH_TRANSFORMS_V1_ID.md) | Transformasi modular dan selector multi-transform |
 
