@@ -91,8 +91,10 @@ Memeriksa ukuran dan jumlah record, referensi template, tipe slot, batas ekspans
 
 - **DRW1** adalah transformasi token/grammar. Wire version 1 dan 2 mempertahankan batas grammar lama; adaptive v2 dapat menghasilkan wire version 3 bila aturan melebihi delapan.
 - **DPT1 wire v1** menyimpan residual slot secara berurutan per baris; **wire v2** menyimpan referensi baris lebih dulu lalu residual per kolom/template.
-- **Wire v3** menambahkan slot kata identifier-like UTF-8 pada layout interleaved; **wire v4** menggabungkannya dengan layout columnar. Decoder mendukung wire v1–v4 dan menolak slot kata jika versi header tidak mengizinkannya.
-- Slot kata diaktifkan dengan opsi eksplisit `categorical_words=True`; default tetap OFF agar profil lama tidak berubah.
+- **Wire v3** menambahkan slot kata identifier-like UTF-8 pada layout interleaved; **wire v4** menggabungkannya dengan layout columnar.
+- **Wire v5** menambahkan delta coding untuk kolom angka desimal pada layout columnar; **wire v6** menggabungkan delta coding dan slot kata. Decoder mendukung wire v1–v6 dan menolak jenis slot yang tidak diizinkan oleh versi header.
+- Slot kata diaktifkan dengan opsi eksplisit `categorical_words=True`; numeric delta memakai `numeric_deltas=True` dan hanya berlaku pada layout columnar. Keduanya OFF secara default.
+- Delta hanya dipilih untuk kolom angka desimal dengan lebar tetap, batas nilai dan selisih yang aman, serta estimasi payload lebih kecil daripada residual literal. Nilai awal dan lebar digit disimpan agar leading zero dipulihkan persis; kolom yang tidak cocok tetap memakai residual biasa.
 - DPT1 juga melipat slot yang nilainya identik di seluruh kemunculan pola menjadi literal template, sehingga nilainya tidak perlu diulang sebagai residual.
 - Keduanya bukan format arsip NCE dan bukan codec ID baru.
 - Reader yang tidak mengenal versi transformasi baru harus menolak payload secara eksplisit.
@@ -111,32 +113,40 @@ Profil ini bukan kualitas semantik. MASTER tidak berarti lebih memahami makna. S
 
 CI terakhir pada Linux x86-64, Python 3.11; korpus diagnostik sintetis dengan target 64 KiB. Seluruh workflow matrix Python 3.10, 3.11, 3.12, dan 3.13 lulus pada [GitHub Actions run 52336943088](https://github.com/FaizunN0/NCE/actions/runs/52336943088). Snapshot 84 kasus tersedia di [drawing_pattern_categorical_word_ab_20261228.json](../../benchmarks/results/drawing_pattern_categorical_word_ab_20261228.json).
 
-### 7.1 DPT1 Pattern Canvas: layout dan categorical-word A/B
+### 7.1 DPT1 Pattern Canvas: categorical-word dan numeric-delta A/B
 
-Benchmark membandingkan tujuh korpus, tiga profil painter, dua layout residual, dan dua mode categorical words (OFF/ON): total **84 kasus**. Semua 84 kasus exact round-trip. Slot kata diuji untuk token identifier-like UTF-8; opsi ON menghasilkan wire v3/v4 hanya jika template yang dipilih benar-benar memakai slot kata. Opsi OFF tetap menghasilkan wire v1/v2.
+Workflow CI pada commit `5a8a894c9244c4bbf575550857e55f3d39e45f5e` lulus pada Python 3.10, 3.11, 3.12, dan 3.13: [run 52339730405](https://github.com/FaizunN0/NCE/actions/runs/52339730405). Benchmark membandingkan tujuh korpus, tiga profil, dua layout residual, dua mode slot kata, dan dua mode numeric delta: total **168 kasus**, semuanya exact round-trip. Snapshot lengkap tersedia di [drawing_pattern_numeric_delta_ab_20261228.json](../../benchmarks/results/drawing_pattern_numeric_delta_ab_20261228.json).
 
-Baseline NCE langsung pada tujuh korpus berjumlah 75.516 B. Angka kandidat adalah hasil lengkap Pattern + inner NCE, dengan fallback langsung NCE bila transformasi tidak dipilih.
+Baseline NCE langsung untuk tujuh fixture 64 KiB berjumlah **75.516 B**. Ukuran kandidat mencakup transformasi Drawing dan kompresi NCE di dalamnya. Ukuran rute terpilih adalah nilai minimum per korpus antara NCE langsung, Grammar + NCE, dan Pattern + NCE.
 
-| Profil | Layout | Words OFF | Words ON |
-|---|---|---:|---:|
-| FAST | Interleaved | 76.557 B (+1.041) | 76.729 B (+1.213) |
-| FAST | Columnar | 76.441 B (+925) | 76.341 B (+825) |
-| BALANCED | Interleaved | 75.922 B (+406) | 76.256 B (+740) |
-| BALANCED | Columnar | 75.970 B (+454) | 76.022 B (+506) |
-| MASTER | Interleaved | 75.868 B (+352) | 76.261 B (+745) |
-| MASTER | Columnar | 75.921 B (+405) | 76.026 B (+510) |
+| Profil | Words | Delta | Layout | Kandidat Pattern + NCE | Rute terpilih | Hemat vs NCE langsung |
+|---|---|---|---|---:|---:|---:|
+| FAST | OFF | ON | Columnar | 74.397 B | 73.126 B | 2.390 B |
+| FAST | ON | ON | Columnar | 74.292 B | 72.802 B | 2.714 B |
+| BALANCED | OFF | ON | Columnar | 73.265 B | 72.481 B | 3.035 B |
+| BALANCED | ON | ON | Columnar | 73.292 B | **72.294 B** | **3.222 B** |
+| MASTER | OFF | ON | Columnar | **73.217 B** | 72.432 B | 3.084 B |
+| MASTER | ON | ON | Columnar | 73.297 B | 72.298 B | 3.218 B |
 
-Angka dalam kurung adalah selisih terhadap NCE langsung; tanda plus berarti kandidat lebih besar. Tidak ada konfigurasi yang menang secara agregat. OFF memberi hasil agregat lebih kecil pada lima dari enam pasangan profil/layout; satu-satunya pengecualian adalah FAST-columnar, yang ON lebih kecil 100 B daripada OFF, tetapi tetap 825 B lebih besar dari baseline.
+Mode delta pada layout interleaved tidak mengubah payload. Konfigurasi terbaik berdasarkan ukuran rute terpilih pada fixture ini adalah BALANCED + columnar + categorical words ON + numeric delta ON: 72.294 B dibanding baseline 75.516 B, turun **4,27%**. Itu hasil benchmark korpus diagnostik, bukan klaim peningkatan untuk semua file.
 
-**Dampak per korpus:**
-- Repeated text dan Python source: kandidat Pattern + NCE lebih kecil dari NCE langsung pada seluruh enam kombinasi OFF maupun ON.
-- CSV: OFF menang pada 3/6 kombinasi; ON menang pada 6/6 dan memperbesar penghematan kandidat pada korpus ini.
-- Multilingual: OFF menghemat 377 B pada semua enam kombinasi; ON masih lebih kecil dari NCE langsung, tetapi hanya menghemat sekitar 150–158 B. Pada mode ON, selector keseluruhan memilih Grammar + NCE sebagai jalur yang lebih kecil.
-- Structured JSONL dan logs: tidak ada kombinasi yang mengalahkan NCE langsung; random selalu fallback langsung.
+**Rute per korpus pada konfigurasi terbaik:**
 
-Waktu transform total per kelompok berada pada rentang 0,081–0,132 s; peak RSS kelompok sekitar 29,4–30,7 MB. Angka RSS adalah puncak proses terisolasi, bukan alokasi Drawing saja atau kebutuhan RAM minimum perangkat.
+| Korpus | Rute yang dipilih | Ukuran | NCE langsung | Hemat |
+|---|---|---:|---:|---:|
+| Repeated text | Pattern + NCE | 384 B | 810 B | 426 B |
+| Structured JSONL | Pattern + NCE | 1.638 B | 2.149 B | 511 B |
+| CSV | Pattern + NCE | 722 B | 2.492 B | 1.770 B |
+| Python source | Pattern + NCE | 1.067 B | 1.218 B | 151 B |
+| Logs | NCE langsung | 2.325 B | 2.325 B | 0 B |
+| Multilingual | Grammar + NCE | 622 B | 986 B | 364 B |
+| Random | NCE langsung | 65.536 B | 65.536 B | 0 B |
 
-**Keputusan:** categorical words dipertahankan sebagai opsi eksperimen dan **OFF secara default**. Ia berguna secara terarah untuk CSV, tetapi belum meningkatkan rasio agregat dan memperbesar sebagian korpus lain. Wire v1/v2 tetap menjadi jalur default; v3/v4 hanya dipakai saat opsi diaktifkan dan slot kata terpilih.
+Poin pentingnya bukan hanya ukuran kandidat. Untuk logs, delta columnar menurunkan kandidat Pattern dari 3.590 B ke sekitar 3.109 B, tetapi tetap lebih besar daripada NCE langsung 2.325 B; selector memilih NCE dan menghindari kerugian. Random juga tetap di jalur langsung. Jadi kandidat buruk tidak dipaksakan.
+
+Numeric delta terpilih pada 109–155 kolom tergantung profil/layout/word mode columnar. Untuk konfigurasi terbaik, proses benchmark melaporkan transform total sekitar 0,065 s dan peak RSS sekitar 30,9 MB. RSS merupakan puncak proses terisolasi, bukan alokasi Drawing saja atau estimasi minimum RAM perangkat.
+
+**Keputusan:** numeric delta terbukti membantu pada fixture terstruktur, terutama JSONL dan CSV, serta menurunkan ukuran agregat setelah pemilihan rute. Namun `numeric_deltas` dan `categorical_words` tetap OFF secara default; fitur ini belum diintegrasikan ke writer/reader arsip NCE dan belum diuji pada korpus dokumen alami yang luas. Wire v1–v6 hanya berlaku pada eksperimen DPT1.
 
 ### 7.2 DRW1 adaptive v2
 

@@ -107,7 +107,7 @@ These regenerated inputs are fresh fixtures and should not be presented as byte-
 - [Research documentation index](docs/research/README_ID.md) (Indonesian)
 - Source: `nce/experiments/drawing_v1.py` and `nce/experiments/drawing_pattern_v1.py`
 
-The latest DPT1 A/B run passed exact round-trip for all 84 cases (seven corpora, three profiles, two layouts, and categorical-word slots OFF/ON). Categorical word slots remain OFF by default: they improve CSV cases, but the OFF mode has smaller aggregate payloads in five of six profile/layout groups. All 12 groups remain 352–1,213 bytes larger than direct NCE. Drawing is not promoted to the production encoder.
+The latest DPT1 A/B run passed exact round-trip for all 168 cases (seven corpora, three profiles, two layouts, categorical-word OFF/ON, and numeric-delta OFF/ON). The best diagnostic-fixture setting was BALANCED + columnar + word slots ON + numeric deltas ON: selected-route total 72,294 B versus 75,516 B for direct NCE, a 3,222 B (4.27%) reduction. Numeric deltas are columnar-only and remain opt-in; Drawing is not integrated into the NCE archive writer.
 
 ## Source tree
 

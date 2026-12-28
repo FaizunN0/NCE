@@ -8,8 +8,10 @@ This file summarizes user-visible changes. Detailed release notes are in [releas
 - Added invariant slot folding: repeated byte-identical fields are stored once in template literals rather than repeated residuals.
 - Expanded the Drawing Pattern CI benchmark to 42 cases (seven corpora × three profiles × two layouts); all exact round-trips pass across the four-Python CI matrix.
 - Added optional categorical-word slots as DPT1 wire v3/v4; default remains OFF and wire v1/v2 behavior is preserved.
-- Added an 84-case OFF/ON A/B benchmark and stored its full JSON output at `benchmarks/results/drawing_pattern_categorical_word_ab_20261228.json`.
-- The categorical-word option improves CSV candidates but worsens aggregate size in five of six profile/layout groups; it remains experimental and is not enabled by default.
+- Added opt-in numeric delta residual coding for fixed-width decimal columns: wire v5 columnar and wire v6 columnar + categorical words.
+- Expanded the Drawing Pattern CI benchmark to 168 exact-round-trip cases (seven corpora × three profiles × two layouts × two word modes × two delta modes).
+- Best diagnostic-fixture selector result: 72,294 B versus 75,516 B direct NCE (3,222 B / 4.27% reduction); complete output is archived at `benchmarks/results/drawing_pattern_numeric_delta_ab_20261228.json`.
+- Numeric delta helps structured JSONL and CSV fixtures; the route selector still falls back to direct NCE for logs and random data. Numeric delta and categorical words remain opt-in; no archive integration or codec-ID change.
 - Drawing remains experimental and is not connected to the standard NCE archive writer.
 - No archive-format, codec-ID, stable writer, or stable reader change.
 
