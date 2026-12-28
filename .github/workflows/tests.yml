@@ -31,6 +31,35 @@ jobs:
         run: |
           python -B nce.py --help
           python -B -m nce --help
+      - name: Inspect native hybrid worker and memory lifecycle
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B - <<'PY'
+          import base64, gc, lzma
+          from pathlib import Path
+          root = Path("nce/core")
+          payload = b"".join(
+              base64.b64decode((root / f"engine_v13.part{i:02d}.xz.b64").read_bytes())
+              for i in range(13)
+          )
+          source = lzma.decompress(payload).decode("utf-8")
+          lines = source.splitlines()
+          needles = (
+              "def _compress_chunk_worker", "class NCEWriter",
+              "def add_stream", "gc.collect", "gc.disable",
+              "def _compress", "def _flush",
+          )
+          for needle in needles:
+              matches = [i for i, line in enumerate(lines) if needle in line]
+              print(f"ENGINE_SOURCE_MATCH {needle!r} {matches[:10]}")
+              for index in matches[:2]:
+                  lo, hi = max(0, index - 5), min(len(lines), index + 55)
+                  print(f"ENGINE_SOURCE_RANGE {lo + 1}:{hi}")
+                  print("\\n".join(f"{n + 1}: {lines[n]}" for n in range(lo, hi)))
+          import nce_engine_v13
+          print("WORKER_SIGNATURE", __import__("inspect").signature(nce_engine_v13._compress_chunk_worker))
+          print("GC_ENABLED", gc.isenabled(), "GC_THRESHOLDS", gc.get_threshold())
+          PY
       - name: Smoke-test Drawing benchmark harness
         run: |
           python -B benchmarks/suites/benchmark_drawing_v1.py --output /tmp/nce-drawing-v1-smoke.json
