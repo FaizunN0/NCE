@@ -24,11 +24,16 @@ Tes:
 - `tests/unit/test_drawing_adaptive_v2.py`
 - `tests/unit/test_drawing_pattern_v1.py`
 
+## Arsitektur tim engine
+
+- [Rancangan satu NCE dengan empat peran engine](../architecture/NCE_ENGINE_TEAM_ARCHITECTURE_V1_ID.md) — pembagian Core, Dictionary, Block Transform, Structural/Predictive, coordinator, dan backend C.
+
 ## Riset codec dan transform lain
 
 | Dokumen | Ruang lingkup |
 |---|---|
 | [NCE native hybrid memory](NCE_NATIVE_HYBRID_MEMORY_V1_ID.md) | Lifecycle buffer, workspace memori, dan pilihan codec hybrid |
+| [Native LZSS chain-search v15](NCE_NATIVE_LZSS_CHAIN_V15_ID.md) | Eksperimen pencarian match chain LZSS native; bukan default produksi |
 | [NCE mathematical model](NCE_MATH_MODEL_LOSSLESS_V1_ID.md) | Entropy dan profil struktur byte; estimasi bukan rasio terjamin |
 | [NCE math transforms](NCE_MATH_TRANSFORMS_V1_ID.md) | Transformasi modular dan selector multi-transform |
 

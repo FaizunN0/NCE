@@ -36,6 +36,15 @@ python -B nce.py list arsip.nce
 python -B nce.py verify arsip.nce
 ```
 
+## Arsitektur engine dan eksperimen aktif
+
+NCE sedang diarahkan menjadi satu archive engine dengan empat peran spesialis: Core/General, Dictionary/Lexical, Block Transform, dan Structural/Predictive. Native C adalah backend akselerasi lintas-peran, bukan format arsip atau codec ID kelima.
+
+- [Rancangan tim empat peran engine](docs/architecture/NCE_ENGINE_TEAM_ARCHITECTURE_V1_ID.md)
+- [Eksperimen LZSS native chain-search v15](docs/research/NCE_NATIVE_LZSS_CHAIN_V15_ID.md)
+
+LZSS v15 sudah lulus 49/49 round-trip dan CI empat versi Python. Depth 64 menghemat 5.356 B pada payload LZSS mandiri di tujuh fixture sintetis, tetapi belum mengubah ukuran hybrid NCE. V15 tetap eksperimen dan tidak mengubah jalur produksi.
+
 ## Versi
 
 - v1.3.0-alpha: format arsip berindeks dan codec 0–5.

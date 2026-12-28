@@ -12,6 +12,9 @@ This file summarizes user-visible changes. Detailed release notes are in [releas
 - Expanded the Drawing Pattern CI benchmark to 168 exact-round-trip cases (seven corpora × three profiles × two layouts × two word modes × two delta modes).
 - Best diagnostic-fixture selector result: 72,294 B versus 75,516 B direct NCE (3,222 B / 4.27% reduction); complete output is archived at `benchmarks/results/drawing_pattern_numeric_delta_ab_20261228.json`.
 - Numeric delta helps structured JSONL and CSV fixtures; the route selector still falls back to direct NCE for logs and random data. Numeric delta and categorical words remain opt-in; no archive integration or codec-ID change.
+- Added experimental native C LZSS chain-search v15 in an isolated build target; depth 1 matches v14 output byte-for-byte and the v14 decoder reads all profiles.
+- Added a 49-case native LZSS depth sweep. Depth 64 saves 5,356 bytes versus depth 1 on the standalone LZSS payloads, but the full hybrid archive total is unchanged because another codec wins those chunks. The experiment remains opt-in and is not wired into the production worker.
+- Added the four-role NCE engine-team architecture proposal. This is a design direction, not yet a new production scheduler.
 - Drawing remains experimental and is not connected to the standard NCE archive writer.
 - No archive-format, codec-ID, stable writer, or stable reader change.
 
