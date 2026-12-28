@@ -1,0 +1,209 @@
+#!/usr/bin/env python3
+"""Benchmark adaptive Drawing rule budgets and chunk-size choices.
+
+The script compares direct NCE encoding with:
+    u32(DRW1_size) + best_existing_NCE_codec(DRW1)
+No .nce archive or codec ID is changed. tracemalloc values cover Python-managed
+allocations only; they are not process RSS and do not include native allocations.
+"""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import struct
+import sys
+import time
+import tracemalloc
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+from nce.experiments import drawing_v1
+from benchmarks.suites.benchmark_drawing_v1 import _decode_best
+from nce_engine_v13 import _compress_chunk_worker
+
+
+def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
+    baseline_bytes = 0
+    drawing_candidate_bytes = 0
+    selected_bytes = 0
+    eligible_chunks = 0
+    winning_chunks = 0
+    max_python_peak = 0
+    baseline_seconds = 0.0
+    adaptive_transform_seconds = 0.0
+    drawing_inner_seconds = 0.0
+    drawing_decode_seconds = 0.0
+    budget_size_sums = [0] * (drawing_v1.MAX_ADAPTIVE_RULES + 1)
+    selected_rule_counts = [0] * (drawing_v1.MAX_ADAPTIVE_RULES + 1)
+    reconstructed = bytearray()
+    chunks = [raw[i:i + chunk_size] for i in range(0, len(raw), chunk_size)] or [b""]
+
+    for block in chunks:
+        start = time.perf_counter()
+        direct_payload, direct_codec, _ = _compress_chunk_worker(block, "native")
+        baseline_seconds += time.perf_counter() - start
+        baseline_bytes += len(direct_payload)
+
+        tracemalloc.start()
+        tracemalloc.reset_peak()
+        start = time.perf_counter()
+        transformed, adaptive_report = drawing_v1.encode_adaptive(block)
+        adaptive_transform_seconds += time.perf_counter() - start
+        _, python_peak = tracemalloc.get_traced_memory()
+        max_python_peak = max(max_python_peak, python_peak)
+        tracemalloc.stop()
+
+        if transformed is None:
+            restored = _decode_best(direct_payload, direct_codec, len(block))
+            selected_bytes += len(direct_payload)
+            reconstructed.extend(restored)
+            continue
+
+        eligible_chunks += 1
+        for row in adaptive_report["candidates"]:
+            budget_size_sums[row["rule_budget"]] += row["encoded_bytes"]
+
+        start = time.perf_counter()
+        inner_payload, inner_codec, _ = _compress_chunk_worker(transformed, "native")
+        drawing_inner_seconds += time.perf_counter() - start
+        drawing_candidate = struct.pack("<I", len(transformed)) + inner_payload
+        drawing_candidate_bytes += len(drawing_candidate)
+
+        selected_budget = adaptive_report["selected_rule_budget"]
+        selected_rule_counts[selected_budget] += 1
+        if len(drawing_candidate) < len(direct_payload):
+            start = time.perf_counter()
+            inner_restored = _decode_best(inner_payload, inner_codec, len(transformed))
+            restored = drawing_v1.decode(inner_restored, len(block))
+            drawing_decode_seconds += time.perf_counter() - start
+            if restored != block:
+                raise SystemExit(f"adaptive Drawing round-trip mismatch: {name}")
+            selected_bytes += len(drawing_candidate)
+            winning_chunks += 1
+        else:
+            restored = _decode_best(direct_payload, direct_codec, len(block))
+            selected_bytes += len(direct_payload)
+        reconstructed.extend(restored)
+
+    if bytes(reconstructed) != raw:
+        raise SystemExit(f"hybrid selected-output mismatch: {name}")
+
+    saved_bytes = baseline_bytes - selected_bytes
+    return {
+        "corpus": name,
+        "source_sha256": hashlib.sha256(raw).hexdigest(),
+        "raw_bytes": len(raw),
+        "chunk_size": chunk_size,
+        "chunks": len(chunks),
+        "eligible_drawing_chunks": eligible_chunks,
+        "drawing_winning_chunks": winning_chunks,
+        "baseline_payload_bytes": baseline_bytes,
+        "drawing_candidate_payload_bytes": drawing_candidate_bytes,
+        "selected_payload_bytes": selected_bytes,
+        "additional_saved_bytes": saved_bytes,
+        "additional_saved_percent": round(saved_bytes * 100 / baseline_bytes, 4) if baseline_bytes else 0.0,
+        "exact_roundtrip": True,
+        "adaptive_rule_budget_size_sums": budget_size_sums,
+        "selected_rule_budget_counts": selected_rule_counts,
+        "max_python_tracemalloc_peak_bytes_per_chunk": max_python_peak,
+        "timings_seconds": {
+            "direct_nce_encode_sum": round(baseline_seconds, 6),
+            "adaptive_drawing_transform_sum": round(adaptive_transform_seconds, 6),
+            "drawing_inner_nce_encode_sum": round(drawing_inner_seconds, 6),
+            "drawing_decode_sum": round(drawing_decode_seconds, 6),
+        },
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--root", type=Path, default=ROOT)
+    parser.add_argument("--output", type=Path, default=None)
+    parser.add_argument("--chunk-sizes", default="65536,262144,1048576")
+    parser.add_argument("--include-generated", action="store_true")
+    parser.add_argument("--generated-only", action="store_true")
+    parser.add_argument("--self-test", action="store_true", help="include a small deterministic repeated-text fixture")
+    args = parser.parse_args()
+
+    try:
+        chunk_sizes = sorted({int(value) for value in args.chunk_sizes.split(",")})
+    except ValueError as exc:
+        parser.error(f"invalid --chunk-sizes: {exc}")
+    if not chunk_sizes or any(size <= 0 or size > drawing_v1.MAX_RAW_BYTES for size in chunk_sizes):
+        parser.error(f"chunk sizes must be between 1 and {drawing_v1.MAX_RAW_BYTES}")
+
+    root = args.root.resolve()
+    corpora: list[tuple[str, bytes]] = []
+    if not args.generated_only:
+        sample = (
+            "aku suka susu di meja. Di meja diletakkan susu putih. "
+            "Aku meminum susu tersebut di gelas. Di gelas ada sebuah tanda "
+            "yang bergambar meja\n"
+        ).encode("utf-8")
+        corpora.append(("user_drawing_example", sample))
+        docs = (
+            "README_ID.md", "README.md", "CHANGELOG.md", "VERSIONS.md",
+            "docs/architecture/NCE_V13_COMPRESSION_DESIGN_ID.md",
+            "docs/reports/NCE_V14_BENCHMARK_REPORT_ID.md",
+        )
+        for relative in docs:
+            source = root / relative
+            if source.is_file():
+                corpora.append((relative, source.read_bytes()))
+
+    if args.include_generated or args.generated_only:
+        corpus_dir = root / "corpus"
+        if corpus_dir.is_dir():
+            for source in sorted(corpus_dir.iterdir()):
+                if source.is_file():
+                    corpora.append((f"corpus/{source.name}", source.read_bytes()))
+
+    if args.self_test:
+        line = (
+            b'{"topic":"susu","location":"meja","note":"aku suka susu di meja"}\n'
+            b"Catatan ini mengulang struktur yang sama untuk menguji grammar.\n"
+        )
+        corpora.append(("self_test_repeated_text", (line * 48)[:8192]))
+
+    rows = []
+    for name, data in corpora:
+        for chunk_size in chunk_sizes:
+            rows.append(run_case(name, data, chunk_size))
+
+    report = {
+        "experiment": "Drawing adaptive grammar budget and NCE hybrid selector benchmark",
+        "version": 1,
+        "grammar_search": {
+            "minimum_rules": 0,
+            "maximum_rules": drawing_v1.MAX_ADAPTIVE_RULES,
+            "selection": "smallest complete DRW1 byte stream; ties prefer fewer rules",
+        },
+        "hybrid_selection": (
+            "Choose Drawing only when u32(DRW1 length) + best NCE payload(DRW1) "
+            "is strictly smaller than the best direct NCE payload."
+        ),
+        "memory_note": "tracemalloc reports Python-managed peak allocations only; native RSS is not measured.",
+        "chunk_sizes": chunk_sizes,
+        "rows": rows,
+        "summary": {
+            "cases": len(rows),
+            "exact_roundtrips": sum(row["exact_roundtrip"] for row in rows),
+            "drawing_winning_cases": sum(row["drawing_winning_chunks"] > 0 for row in rows),
+            "total_winning_chunks": sum(row["drawing_winning_chunks"] for row in rows),
+        },
+    }
+    serialized = json.dumps(report, ensure_ascii=False, indent=2)
+    print(serialized)
+    target = args.output or (root / "benchmarks" / "results" / "drawing_adaptive_v1.json")
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(serialized + "\n", encoding="utf-8")
+    print(f"WROTE {target}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
