@@ -14,6 +14,14 @@ from typing import Iterable
 MAX_ANALYSIS_BYTES = 16 * 1024 * 1024
 
 
+def _varint_size(value: int) -> int:
+    size = 1
+    while value >= 0x80:
+        value >>= 7
+        size += 1
+    return size
+
+
 class MathModelError(ValueError):
     """Invalid input, metric, or compression-candidate record."""
 
@@ -108,6 +116,29 @@ def analyze_bytes(data: bytes | bytearray | memoryview) -> dict:
 
     h0_bits = size * h0
     h1_bits = (h0 + (size - 1) * h1) if size else 0.0
+
+    # Transparent, deliberately simple estimates for storing the empirical
+    # probability tables themselves. These are not a coded stream format.
+    h0_table_bytes = 0
+    h1_table_bytes = 0
+    if size:
+        h0_table_bytes = 8 + sum(
+            1 + _varint_size(count) for count in frequencies if count
+        )
+        h1_table_bytes = 8
+        for previous_value, row_count in enumerate(row_totals):
+            if not row_count:
+                continue
+            base = previous_value << 8
+            row_unique = sum(1 for next_value in range(256) if pair_counts[base | next_value])
+            h1_table_bytes += 1 + _varint_size(row_unique)
+            for next_value in range(256):
+                count = pair_counts[base | next_value]
+                if count:
+                    h1_table_bytes += 1 + _varint_size(count)
+
+    h0_total_bytes = (math.ceil(h0_bits / 8) if h0_bits else 0) + h0_table_bytes
+    h1_total_bytes = (math.ceil(h1_bits / 8) if h1_bits else 0) + h1_table_bytes
     repeated_run_bytes = max(0, size - run_count)
     run_redundancy = repeated_run_bytes / size if size else 0.0
     pair_redundancy = (1.0 - unique_pairs / pair_total) if pair_total else 0.0
@@ -140,8 +171,13 @@ def analyze_bytes(data: bytes | bytearray | memoryview) -> dict:
         "first_order_model_bits_estimate": round(h1_bits, 3),
         "zero_order_model_bytes_estimate": math.ceil(h0_bits / 8) if h0_bits else 0,
         "first_order_model_bytes_estimate": math.ceil(h1_bits / 8) if h1_bits else 0,
+        "zero_order_model_table_bytes_estimate": h0_table_bytes,
+        "first_order_model_table_bytes_estimate": h1_table_bytes,
+        "zero_order_total_with_naive_table_estimate": h0_total_bytes,
+        "first_order_total_with_naive_table_estimate": h1_total_bytes,
+        "model_table_note": "Naive explicit frequency-table storage estimate; actual coder headers and metadata will differ.",
         "profile": profile,
-        "warning": "Empirical entropy estimates exclude model/framing overhead and do not guarantee achievable compressed size.",
+        "warning": "Entropy-only estimates omit model storage. Total-with-table values use a simple explicit table estimate; neither guarantees an achievable compressed size.",
     }
 
 
