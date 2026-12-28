@@ -26,7 +26,8 @@ _TOKEN_RE = re.compile(r"(?:\w+|[^\w\s]+)\s*|\s+", re.UNICODE)
 MAX_RAW_BYTES = 4 * 1024 * 1024
 MAX_TOKENS = 262_144
 MAX_VOCAB = 65_535
-MAX_RULES = 2
+MAX_RULES = 2  # stable v1 default
+MAX_ADAPTIVE_RULES = 8  # bounded experimental search ceiling
 MAX_TOKEN_BYTES = 1 * 1024 * 1024
 MAX_EXPANSION_DEPTH = 256
 PAIR_CANDIDATES = 24
@@ -100,7 +101,9 @@ def _replace_pair(seq: list[int], pair: tuple[int, int], symbol: int) -> list[in
     return out
 
 
-def _build_grammar(tokens: list[bytes]) -> tuple[list[bytes], list[tuple[int, int]], list[int]]:
+def _build_grammar(tokens: list[bytes], max_rules: int = MAX_RULES) -> tuple[list[bytes], list[tuple[int, int]], list[int]]:
+    if not 0 <= max_rules <= MAX_ADAPTIVE_RULES:
+        raise ValueError(f"max_rules must be between 0 and {MAX_ADAPTIVE_RULES}")
     vocab: list[bytes] = []
     token_to_id: dict[bytes, int] = {}
     seq: list[int] = []
@@ -115,7 +118,7 @@ def _build_grammar(tokens: list[bytes]) -> tuple[list[bytes], list[tuple[int, in
         seq.append(idx)
 
     rules: list[tuple[int, int]] = []
-    for _ in range(MAX_RULES):
+    for _ in range(max_rules):
         if len(seq) < 4:
             break
         counts = Counter(zip(seq, seq[1:]))
@@ -154,19 +157,21 @@ def _build_grammar(tokens: list[bytes]) -> tuple[list[bytes], list[tuple[int, in
     return vocab, rules, seq
 
 
-def encode(raw: bytes) -> bytes | None:
+def encode(raw: bytes, *, max_rules: int = MAX_RULES) -> bytes | None:
     """Return a reversible Drawing representation, or None if ineligible.
 
     Repeated surface atoms may be interned in the vocabulary. One-off atoms
     remain inline at the root so the dictionary does not pay for unique words.
     Grammar rules preserve the order of the original surface symbols.
     """
+    if not 0 <= max_rules <= MAX_ADAPTIVE_RULES:
+        raise ValueError(f"max_rules must be between 0 and {MAX_ADAPTIVE_RULES}")
     raw = bytes(raw)
     tokens = _tokenize(raw)
     if tokens is None:
         return None
     try:
-        all_vocab, rules, root = _build_grammar(tokens)
+        all_vocab, rules, root = _build_grammar(tokens, max_rules=max_rules)
     except DrawingError:
         return None
 
@@ -233,6 +238,38 @@ def encode(raw: bytes) -> bytes | None:
     return bytes(out)
 
 
+def encode_adaptive(raw: bytes, *, max_rules: int = MAX_ADAPTIVE_RULES) -> tuple[bytes | None, dict]:
+    """Try bounded grammar-rule budgets and keep the smallest complete DRW1 stream.
+
+    The search is opt-in: encode() retains the stable v1 two-rule default.
+    Ties prefer fewer rules, avoiding extra decoder work.
+    """
+    if not 0 <= max_rules <= MAX_ADAPTIVE_RULES:
+        raise ValueError(f"max_rules must be between 0 and {MAX_ADAPTIVE_RULES}")
+    candidates = []
+    best_payload = None
+    best_budget = 0
+    best_rule_count = 0
+    for budget in range(max_rules + 1):
+        payload = encode(raw, max_rules=budget)
+        if payload is None:
+            return None, {"eligible": False, "reason": "input is not eligible for Drawing", "candidates": candidates}
+        actual_rules = _HEADER.unpack_from(payload)[7]
+        candidates.append({"rule_budget": budget, "rules_used": actual_rules, "encoded_bytes": len(payload)})
+        if best_payload is None or len(payload) < len(best_payload):
+            best_payload = payload
+            best_budget = budget
+            best_rule_count = actual_rules
+    return best_payload, {
+        "eligible": True,
+        "search_max_rules": max_rules,
+        "selected_rule_budget": best_budget,
+        "selected_rule_count": best_rule_count,
+        "selected_bytes": len(best_payload) if best_payload is not None else 0,
+        "candidates": candidates,
+    }
+
+
 def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
     """Expand a Drawing v1 grammar and return the exact original UTF-8 bytes."""
     encoded = bytes(encoded)
@@ -246,7 +283,7 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
         raise DrawingError("declared Drawing output exceeds safety limit")
     if expected_size is not None and raw_size != expected_size:
         raise DrawingError("Drawing original-size mismatch")
-    if vocab_count > MAX_VOCAB or rule_count > MAX_RULES or root_count > MAX_TOKENS:
+    if vocab_count > MAX_VOCAB or rule_count > MAX_ADAPTIVE_RULES or root_count > MAX_TOKENS:
         raise DrawingError("Drawing table count exceeds safety limit")
     if (token_count == 0) != (vocab_count == 0 and rule_count == 0 and root_count == 0):
         raise DrawingError("inconsistent empty Drawing stream")
@@ -392,4 +429,4 @@ def inspect(raw: bytes) -> dict:
     }
 
 
-__all__ = ["MAGIC", "VERSION", "DrawingError", "encode", "decode", "inspect"]
+__all__ = ["MAGIC", "VERSION", "MAX_RULES", "MAX_ADAPTIVE_RULES", "DrawingError", "encode", "encode_adaptive", "decode", "inspect"]
