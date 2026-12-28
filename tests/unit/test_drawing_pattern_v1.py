@@ -109,7 +109,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
                 f'{{"level":"{("INFO", "WARN", "DEBUG")[index % 3]}",'
                 f'"status":"{("complete", "queued", "verified")[index % 3]}",'
                 f'"service":"nce-core","region":"{("east", "west")[index % 2]}",'
-                f'"sequence":{index}}}\\n'
+                f'"sequence":{index}}}\n'
             )
             for index in range(90)
         ]
@@ -127,7 +127,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
 
     def test_word_slot_wire_version_is_required(self):
         rows = [
-            f'{{"level":"{("INFO", "WARN")[index % 2]}","sequence":{index}}}\\n'
+            f'{{"level":"{("INFO", "WARN")[index % 2]}","sequence":{index}}}\n'
             for index in range(50)
         ]
         raw = "".join(rows).encode("utf-8")
