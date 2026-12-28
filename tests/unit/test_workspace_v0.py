@@ -113,6 +113,23 @@ class WorkspaceV0Tests(unittest.TestCase):
                 with self.assertRaises(WorkspaceError):
                     reader.unpack(destination)
 
+    def test_empty_directory_workspace_roundtrip(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "empty-project"
+            source.mkdir()
+            archive = root / "empty-project.nce"
+            report = pack(source, archive, chunk_size=4096)
+            self.assertEqual(report["file_count"], 0)
+            self.assertEqual(report["directory_count"], 1)
+            with WorkspaceReader(archive) as reader:
+                self.assertEqual(reader.list_entries(), [])
+                self.assertTrue(reader.verify()["valid"])
+                output = root / "restore"
+                result = reader.unpack(output)
+            self.assertEqual(result["files_extracted"], 0)
+            self.assertTrue((output / "empty-project").is_dir())
+
     def test_rejects_unsafe_paths(self):
         for path in ("", "../outside.txt", "/absolute.txt", "C:/outside.txt", "a/../b", "a\\b"):
             with self.subTest(path=path):
@@ -222,6 +239,17 @@ class WorkspaceV0Tests(unittest.TestCase):
                 (output / "tiny-folder" / "hello.txt").read_text(encoding="utf-8"),
                 "hello nce workspace\n",
             )
+
+            extracted = root / "single-extract.txt"
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(
+                    workspace_cli_main([
+                        "extract", str(archive), "hello.txt", "-o", str(extracted)
+                    ]),
+                    0,
+                )
+            self.assertEqual(extracted.read_text(encoding="utf-8"), "hello nce workspace\n")
 
     def test_rejects_output_inside_source_directory(self):
         with tempfile.TemporaryDirectory() as temporary:
