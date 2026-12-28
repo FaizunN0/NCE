@@ -48,7 +48,7 @@ The experimental API is:
 - `reader.extract_file(relative_path, destination, overwrite=False)`
 - `reader.unpack(destination, overwrite=False)`
 
-These APIs are currently in `nce.experiments.workspace_v0`; they are not yet exposed from `nce` or connected to CLI/TUI.
+These APIs are currently in `nce.experiments.workspace_v0`; they are not yet exposed from `nce` or connected to the main CLI/TUI. A standalone experimental command frontend is available with `python -m nce.experiments.workspace_cli_v0` (pack/list/verify/unpack/extract).
 
 The reader must validate manifest structure, entry count, safe relative paths, object IDs, file lengths, and SHA-256. Verification reads file objects through bounded `read_range()` calls. Extraction writes to a temporary path and checks the reconstructed file before final placement.
 
