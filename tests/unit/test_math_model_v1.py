@@ -39,6 +39,13 @@ class MathModelTests(unittest.TestCase):
         self.assertAlmostEqual(result["entropy_zero_order_bits_per_byte"], 8.0, places=7)
         self.assertAlmostEqual(result["entropy_first_order_bits_per_byte"], 0.0, places=7)
         self.assertEqual(result["profile"], "context-structured")
+        # Entropy-only H1 omits the transition table needed by a decoder.
+        self.assertEqual(result["first_order_model_bytes_estimate"], 1)
+        self.assertGreater(result["first_order_total_with_naive_table_estimate"], 1000)
+        self.assertGreater(
+            result["first_order_total_with_naive_table_estimate"],
+            result["first_order_model_bytes_estimate"],
+        )
 
     def test_patterned_text_is_classified_without_changing_source(self):
         raw = ("baris berulang dengan pola kata yang sama. " * 400).encode("utf-8")
@@ -78,7 +85,7 @@ class MathModelTests(unittest.TestCase):
 
     def test_metrics_are_explicitly_estimates_not_size_guarantees(self):
         result = analyze_bytes(b"sample text " * 20)
-        self.assertIn("exclude model/framing overhead", result["warning"])
+        self.assertIn("omit model storage", result["warning"])
         self.assertTrue(math.isfinite(result["first_order_model_bits_estimate"]))
 
     def test_negative_candidate_cost_is_rejected(self):
