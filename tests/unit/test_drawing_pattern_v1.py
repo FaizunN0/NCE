@@ -90,7 +90,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
 
     def test_constant_numeric_fields_are_folded_into_template(self):
         rows = [
-            f"event=flush code=200 worker={index % 5} bytes={1024 + index}\\n"
+            f"event=flush code=200 worker={index % 5} bytes={1024 + index}\n"
             for index in range(60)
         ]
         raw = "".join(rows).encode("utf-8")
