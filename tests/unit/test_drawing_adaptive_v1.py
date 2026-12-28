@@ -38,6 +38,35 @@ class DrawingAdaptiveTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             drawing_v1.encode_adaptive(raw, max_rules=drawing_v1.MAX_ADAPTIVE_RULES + 1)
 
+    def test_default_two_rule_stream_keeps_v1_header(self):
+        raw = ("kata kata meja meja susu susu. " * 80).encode("utf-8")
+        payload = drawing_v1.encode(raw)
+        self.assertIsNotNone(payload)
+        fields = drawing_v1._HEADER.unpack_from(payload)
+        self.assertEqual(fields[1], drawing_v1.VERSION)
+        self.assertLessEqual(fields[7], drawing_v1.MAX_RULES)
+        self.assertEqual(drawing_v1.decode(payload, len(raw)), raw)
+
+    def test_extended_grammar_uses_v2_and_roundtrips(self):
+        words = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
+        raw = ((words + ".\\n") * 200).encode("utf-8")
+        payload = drawing_v1.encode(raw, max_rules=drawing_v1.MAX_ADAPTIVE_RULES)
+        self.assertIsNotNone(payload)
+        fields = drawing_v1._HEADER.unpack_from(payload)
+        self.assertGreater(fields[7], drawing_v1.MAX_RULES)
+        self.assertEqual(fields[1], drawing_v1.ADAPTIVE_VERSION)
+        self.assertEqual(drawing_v1.decode(payload, len(raw)), raw)
+
+    def test_v1_header_cannot_claim_extended_rule_count(self):
+        words = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
+        raw = ((words + ".\\n") * 200).encode("utf-8")
+        payload = drawing_v1.encode(raw, max_rules=drawing_v1.MAX_ADAPTIVE_RULES)
+        self.assertIsNotNone(payload)
+        broken = bytearray(payload)
+        broken[4] = drawing_v1.VERSION
+        with self.assertRaises(drawing_v1.DrawingError):
+            drawing_v1.decode(bytes(broken), len(raw))
+
     def test_adaptive_encoder_reports_ineligible_binary(self):
         payload, report = drawing_v1.encode_adaptive(b"\xff\x00")
         self.assertIsNone(payload)
