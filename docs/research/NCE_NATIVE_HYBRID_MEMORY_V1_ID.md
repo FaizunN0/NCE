@@ -28,3 +28,19 @@ The counter array can still grow up to the number of active suffix classes. The 
 The engine's chunk worker now evaluates one candidate at a time rather than storing a list containing every compressed payload. LZSS and LZHF establish the baseline; NWD1 and BMTF compare against the same Huffman baseline; NCB1 is evaluated after the direct BMTF/NWD candidates. A candidate replaces the current best only when strictly smaller, preserving the previous tie priority.
 
 The worker releases losing candidate payloads immediately and drops the direct Huffman buffer after the candidates that need it have been evaluated. Python's normal cyclic GC remains enabled; no full collection is forced per chunk because that would add work without reclaiming live buffers. The integration is tested through NCE's package engine loader and the worker remains a top-level, pickleable function for process workers.
+
+
+## 6. LZHF workspace scaling
+
+The native LZHF compressor now sizes its hash-head table from the chunk length: approximately two buckets per input byte, rounded to a power of two and capped at the existing 2^20 table size. This avoids allocating the full 4 MiB table for small chunks. Match offsets are already limited to 65,535 by the search loop, so the per-token distance workspace now stores 16-bit values instead of 32-bit values. The bitstream and decoder format are unchanged.
+
+Approximate reduction for these two LZHF workspaces only (excluding the symbol array, predecessor array, other codec buffers, allocator overhead and concurrency):
+
+| Chunk | Old hash + distance arrays | New hash + distance arrays | Approx. reduction |
+|---:|---:|---:|---:|
+| 64 KiB | 4.25 MiB | 0.625 MiB | 3.625 MiB |
+| 256 KiB | 5 MiB | 2.5 MiB | 2.5 MiB |
+| 1 MiB | 8 MiB | 6 MiB | 2 MiB |
+| 4 MiB | 20 MiB | 12 MiB | 8 MiB |
+
+These figures are allocation-size arithmetic, not measured process RSS. Unit tests cover empty/short inputs, repeated text, deterministic high-entropy input, and a 65,535-byte match-distance boundary. The full worker benchmark remains the authority for observed peak RSS and archive-size preservation.

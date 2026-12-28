@@ -75,19 +75,38 @@ static int make_codes(const uint8_t*lengths,uint32_t count,hcode_t*codes,uint8_t
     for(uint32_t s=0;s<count;s++){uint32_t len=lengths[s];if(len){codes[s].code=next[len]++;codes[s].length=(uint8_t)len;}}
     *max_out=(uint8_t)max;return 0;
 }
-static uint32_t hash3(const uint8_t*p){uint32_t k=((uint32_t)p[0]<<16)|((uint32_t)p[1]<<8)|p[2];return (k*2654435761u)>>(32-HASH_BITS);}
+static size_t choose_hash_size(size_t n) {
+    /* Keep roughly two hash buckets per input byte, capped by HASH_BITS. */
+    size_t wanted = n >= (size_t)HASH_SIZE / 2u ? (size_t)HASH_SIZE : n * 2u;
+    if (wanted < 2u) wanted = 2u;
+    size_t size = 1u;
+    while (size < wanted && size < (size_t)HASH_SIZE) size <<= 1u;
+    return size;
+}
+static uint32_t hash3(const uint8_t *p, unsigned bits) {
+    uint32_t k = ((uint32_t)p[0] << 16) | ((uint32_t)p[1] << 8) | p[2];
+    return (k * 2654435761u) >> (32u - bits);
+}
 
 int nce_lzhf_compress_v13(const uint8_t*input,size_t n,uint8_t**output,size_t*output_size){
     if ((!input && n) || !output || !output_size) return -1;
     *output = NULL; *output_size = 0;
     if(n>UINT32_MAX)return -2;
-    uint16_t*symbols=malloc((n+1)*sizeof(uint16_t));uint32_t*distances=calloc(n+1,sizeof(uint32_t));int32_t*prev=malloc((n?n:1)*sizeof(int32_t));int32_t*head=malloc(HASH_SIZE*sizeof(int32_t));
+    size_t hash_size = choose_hash_size(n);
+    unsigned hash_bits = 0;
+    for (size_t value = hash_size; value > 1u; value >>= 1u) hash_bits++;
+    if (hash_bits == 0) hash_bits = 1;
+    uint16_t *symbols = malloc((n + 1u) * sizeof(uint16_t));
+    /* Accepted match offsets are capped at 65,535 by the search loop. */
+    uint16_t *distances = calloc(n + 1u, sizeof(uint16_t));
+    int32_t *prev = malloc((n ? n : 1u) * sizeof(int32_t));
+    int32_t *head = malloc(hash_size * sizeof(int32_t));
     if(!symbols||!distances||!prev||!head){free(symbols);free(distances);free(prev);free(head);return -3;}
-    for (uint32_t i=0;i<HASH_SIZE;i++) head[i] = -1;
+    for (size_t i = 0; i < hash_size; i++) head[i] = -1;
     for (size_t i=0;i<n;i++) prev[i] = -1;
     uint64_t lit_freq[LIT_SYMBOLS]={0},dist_freq[DIST_SYMBOLS]={0};size_t pos=0,nt=0;
     while(pos<n){uint32_t best_len=0,best_off=0;
-        if(pos+3<n){uint32_t h=hash3(input+pos);int32_t p=head[h];unsigned searched=0;size_t maxlen=n-pos;if(maxlen>258)maxlen=258;
+        if(pos+3<n){uint32_t h=hash3(input+pos,hash_bits);int32_t p=head[h];unsigned searched=0;size_t maxlen=n-pos;if(maxlen>258)maxlen=258;
             while(p>=0&&searched<NCE_CHAIN_DEPTH){uint32_t off=(uint32_t)(pos-(size_t)p);
                 if(input[p]==input[pos]&&input[p+1]==input[pos+1]&&input[p+2]==input[pos+2]){searched++;if(off>65535)break;uint32_t ln=3;while(ln<maxlen&&input[pos+ln]==input[pos+ln-off])ln++;if(ln>best_len){best_len=ln;best_off=off;if(ln==maxlen)break;}}
                 p=prev[p];
@@ -96,7 +115,7 @@ int nce_lzhf_compress_v13(const uint8_t*input,size_t n,uint8_t**output,size_t*ou
 #if NCE_LAZY_PARSE
         /* Lazy parsing: emit one literal when the next position has a materially longer match. */
         if (best_len >= 4 && pos + 4 < n) {
-            uint32_t h2 = hash3(input + pos + 1);
+            uint32_t h2 = hash3(input + pos + 1, hash_bits);
             int32_t p2 = head[h2];
             unsigned searched2 = 0;
             uint32_t next_len = 0;
@@ -115,15 +134,15 @@ int nce_lzhf_compress_v13(const uint8_t*input,size_t n,uint8_t**output,size_t*ou
             }
             if (next_len > best_len + 1u) {
                 symbols[nt] = input[pos]; distances[nt] = 0; nt++; lit_freq[input[pos]]++;
-                if (pos + 2 < n) { uint32_t h0 = hash3(input + pos); prev[pos] = head[h0]; head[h0] = (int32_t)pos; }
+                if (pos + 2 < n) { uint32_t h0 = hash3(input + pos, hash_bits); prev[pos] = head[h0]; head[h0] = (int32_t)pos; }
                 pos++;
                 continue;
             }
         }
 #endif
         if(best_len>=4){uint16_t sym=(uint16_t)(256u+best_len-3u);symbols[nt]=sym;distances[nt]=best_off;nt++;lit_freq[sym]++;uint32_t cat=0;while((1u<<(cat+1u))<=best_off&&cat<15u)cat++;dist_freq[cat]++;
-            size_t end=pos+best_len,j=pos,stop=end<n-2?end:n-2;while(j<stop){uint32_t h=hash3(input+j);prev[j]=head[h];head[h]=(int32_t)j;j++;}pos=end;
-        }else{symbols[nt]=(uint16_t)input[pos];distances[nt]=0;nt++;lit_freq[input[pos]]++;if(pos+2<n){uint32_t h=hash3(input+pos);prev[pos]=head[h];head[h]=(int32_t)pos;}pos++;}
+            size_t end=pos+best_len,j=pos,stop=end<n-2?end:n-2;while(j<stop){uint32_t h=hash3(input+j,hash_bits);prev[j]=head[h];head[h]=(int32_t)j;j++;}pos=end;
+        }else{symbols[nt]=(uint16_t)input[pos];distances[nt]=0;nt++;lit_freq[input[pos]]++;if(pos+2<n){uint32_t h=hash3(input+pos,hash_bits);prev[pos]=head[h];head[h]=(int32_t)pos;}pos++;}
     }
     symbols[nt]=(uint16_t)END_SYMBOL;distances[nt]=0;nt++;lit_freq[END_SYMBOL]++;
     uint8_t ll[LIT_SYMBOLS],dl[DIST_SYMBOLS],llmax=0,dlmax=0;hcode_t lc[LIT_SYMBOLS],dc[DIST_SYMBOLS];
