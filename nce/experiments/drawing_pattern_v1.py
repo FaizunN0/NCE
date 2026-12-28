@@ -18,6 +18,7 @@ import zlib
 
 MAGIC = b"DPT1"
 VERSION = 1
+COLUMNAR_VERSION = 2
 _HEADER = struct.Struct("<4sBBBBIIII")
 MAX_RAW_BYTES = 4 * 1024 * 1024
 MAX_ENCODED_BYTES = 8 * 1024 * 1024
@@ -133,7 +134,9 @@ def _reference_record_size(template_id: int, slots: list[bytes]) -> int:
     )
 
 
-def encode_with_report(raw: bytes, *, profile: str = "balanced") -> tuple[bytes | None, dict]:
+def encode_with_report(
+    raw: bytes, *, profile: str = "balanced", layout: str = "interleaved"
+) -> tuple[bytes | None, dict]:
     """Encode a structured-text sketch plus exact residual values.
 
     Profiles:
@@ -147,6 +150,9 @@ def encode_with_report(raw: bytes, *, profile: str = "balanced") -> tuple[bytes 
     """
     if profile not in _PROFILES:
         raise ValueError(f"profile must be one of {tuple(_PROFILES)}")
+    if layout not in ("interleaved", "columnar"):
+        raise ValueError("layout must be 'interleaved' or 'columnar'")
+    wire_version = VERSION if layout == "interleaved" else COLUMNAR_VERSION
     raw = bytes(raw)
     if not raw or len(raw) > MAX_RAW_BYTES:
         return None, {
@@ -228,7 +234,7 @@ def encode_with_report(raw: bytes, *, profile: str = "balanced") -> tuple[bytes 
             line_to_template[line_index] = (template_id, slots)
 
     out = bytearray(_HEADER.pack(
-        MAGIC, VERSION, settings["id"], 0, 0,
+        MAGIC, wire_version, settings["id"], 0, 0,
         len(raw), len(lines), len(selected), zlib.crc32(raw) & 0xFFFFFFFF,
     ))
     for parts in selected:
@@ -243,6 +249,7 @@ def encode_with_report(raw: bytes, *, profile: str = "balanced") -> tuple[bytes 
 
     residual_bytes = 0
     painted_lines = 0
+    columnar_rows: list[list[list[bytes]]] = [[] for _ in selected]
     for line_index, text_line in enumerate(lines):
         line = text_line.encode("utf-8")
         match = line_to_template.get(line_index)
@@ -255,16 +262,32 @@ def encode_with_report(raw: bytes, *, profile: str = "balanced") -> tuple[bytes 
             template_id, slots = match
             out.append(1)
             _put_uvarint(template_id, out)
-            for value in slots:
-                _put_uvarint(len(value), out)
-                out.extend(value)
-                residual_bytes += len(value)
+            if layout == "interleaved":
+                for value in slots:
+                    _put_uvarint(len(value), out)
+                    out.extend(value)
+            else:
+                columnar_rows[template_id].append(slots)
+            residual_bytes += sum(len(value) for value in slots)
             painted_lines += 1
+
+    # Version 2 groups each variable field by template and slot position.
+    # Line references remain in exact source order; only residual storage moves.
+    if layout == "columnar":
+        for template_id, parts in enumerate(selected):
+            slot_count = sum(1 for part in parts if isinstance(part, int))
+            for slot_index in range(slot_count):
+                for slots in columnar_rows[template_id]:
+                    value = slots[slot_index]
+                    _put_uvarint(len(value), out)
+                    out.extend(value)
 
     payload = bytes(out)
     report = {
         "eligible": True,
-        "algorithm": "DPT1-template-residual-v1",
+        "algorithm": "DPT1-template-residual-v1" if wire_version == VERSION else "DPT1-template-residual-columnar-v2",
+        "wire_version": wire_version,
+        "layout": layout,
         "profile": profile,
         "profile_id": settings["id"],
         "raw_bytes": len(raw),
@@ -284,9 +307,99 @@ def encode_with_report(raw: bytes, *, profile: str = "balanced") -> tuple[bytes 
     return payload, report
 
 
-def encode(raw: bytes, *, profile: str = "balanced") -> bytes | None:
+def encode(
+    raw: bytes, *, profile: str = "balanced", layout: str = "interleaved"
+) -> bytes | None:
     """Convenience encoder; returns None unless the complete transform shrinks."""
-    return encode_with_report(raw, profile=profile)[0]
+    return encode_with_report(raw, profile=profile, layout=layout)[0]
+
+
+def _decode_columnar(
+    data: bytes,
+    pos: int,
+    templates: list[list[bytes | int]],
+    line_count: int,
+    raw_size: int,
+    profile_id: int,
+    checksum: int,
+) -> bytes:
+    """Decode v2 row references followed by template-major slot columns."""
+    records: list[tuple[int, bytes | int]] = []
+    occurrences: list[list[int]] = [[] for _ in templates]
+    slot_record_count = 0
+
+    for line_index in range(line_count):
+        if pos >= len(data):
+            raise DrawingPatternError("missing Drawing Pattern line record")
+        tag = data[pos]
+        pos += 1
+        if tag == 0:
+            size, pos = _get_uvarint(data, pos, limit=raw_size)
+            if pos + size > len(data):
+                raise DrawingPatternError("truncated literal residual line")
+            records.append((0, data[pos:pos + size]))
+            pos += size
+        elif tag == 1:
+            template_id, pos = _get_uvarint(data, pos, limit=max(0, len(templates) - 1))
+            if template_id >= len(templates):
+                raise DrawingPatternError("template reference outside table")
+            records.append((1, template_id))
+            occurrences[template_id].append(line_index)
+            slot_record_count += sum(
+                1 for part in templates[template_id] if isinstance(part, int)
+            )
+            if slot_record_count > raw_size:
+                raise DrawingPatternError("too many columnar slot records")
+        else:
+            raise DrawingPatternError("unknown Drawing Pattern line record")
+
+    values_by_template: list[list[list[bytes]]] = []
+    profile = _PROFILE_BY_ID[profile_id]
+    for template_id, parts in enumerate(templates):
+        slot_kinds = [part for part in parts if isinstance(part, int)]
+        rows = [[] for _ in occurrences[template_id]]
+        for kind in slot_kinds:
+            for row_values in rows:
+                size, pos = _get_uvarint(data, pos, limit=MAX_TOKEN_BYTES)
+                if size == 0 or pos + size > len(data):
+                    raise DrawingPatternError("invalid columnar residual slot")
+                value = data[pos:pos + size]
+                pos += size
+                try:
+                    value.decode("utf-8", errors="strict")
+                except UnicodeDecodeError as exc:
+                    raise DrawingPatternError("columnar residual slot is not UTF-8") from exc
+                if _slot_kind(value, profile) != kind:
+                    raise DrawingPatternError("columnar residual value does not match slot type")
+                row_values.append(value)
+        values_by_template.append(rows)
+
+    if pos != len(data):
+        raise DrawingPatternError("trailing bytes after columnar Drawing Pattern payload")
+
+    output = bytearray()
+    occurrence_cursor = [0] * len(templates)
+    for tag, value in records:
+        if tag == 0:
+            output.extend(value)  # type: ignore[arg-type]
+        else:
+            template_id = int(value)
+            row_index = occurrence_cursor[template_id]
+            occurrence_cursor[template_id] += 1
+            row_values = values_by_template[template_id][row_index]
+            slot_index = 0
+            for part in templates[template_id]:
+                if isinstance(part, bytes):
+                    output.extend(part)
+                else:
+                    output.extend(row_values[slot_index])
+                    slot_index += 1
+        if len(output) > raw_size:
+            raise DrawingPatternError("Drawing Pattern expansion exceeds declared size")
+
+    if len(output) != raw_size or (zlib.crc32(output) & 0xFFFFFFFF) != checksum:
+        raise DrawingPatternError("Drawing Pattern output checksum/size mismatch")
+    return bytes(output)
 
 
 def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
@@ -298,7 +411,7 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
         _HEADER.unpack_from(encoded)
     )
     if (
-        magic != MAGIC or version != VERSION
+        magic != MAGIC or version not in (VERSION, COLUMNAR_VERSION)
         or profile_id not in _PROFILE_BY_ID
         or flags != 0 or reserved != 0
     ):
@@ -346,6 +459,11 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
             raise DrawingPatternError("empty template")
         templates.append(parts)
 
+    if version == COLUMNAR_VERSION:
+        return _decode_columnar(
+            encoded, pos, templates, line_count, raw_size, profile_id, crc
+        )
+
     output = bytearray()
     for _line in range(line_count):
         if pos >= len(encoded):
@@ -391,5 +509,6 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
 
 
 __all__ = [
-    "MAGIC", "VERSION", "DrawingPatternError", "encode", "encode_with_report", "decode",
+    "MAGIC", "VERSION", "COLUMNAR_VERSION", "DrawingPatternError",
+    "encode", "encode_with_report", "decode",
 ]

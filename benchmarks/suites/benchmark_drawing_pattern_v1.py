@@ -21,6 +21,7 @@ CORPORA = (
     "logs", "multilingual", "random",
 )
 PROFILES = ("fast", "balanced", "master")
+LAYOUTS = ("interleaved", "columnar")
 CODE_NAMES = {
     0: "RAW", 1: "LZSS", 2: "LZHF", 3: "NWD1+LZHF",
     4: "BMTF+LZHF", 5: "NCB1",
@@ -32,7 +33,7 @@ def _peak_rss_bytes() -> int:
     return int(value if sys.platform == "darwin" else value * 1024)
 
 
-def _child(corpus: str, size: int, profile: str) -> dict:
+def _child(corpus: str, size: int, profile: str, layout: str) -> dict:
     from benchmarks.suites.benchmark_hybrid_codecs_v1 import _corpus
     from benchmarks.suites.benchmark_drawing_v1 import _decode_best
     from nce.experiments import drawing_v1, drawing_pattern_v1
@@ -68,7 +69,9 @@ def _child(corpus: str, size: int, profile: str) -> dict:
         grammar_encode_seconds = 0.0
 
     started = time.perf_counter()
-    pattern_payload, pattern_report = drawing_pattern_v1.encode_with_report(raw, profile=profile)
+    pattern_payload, pattern_report = drawing_pattern_v1.encode_with_report(
+        raw, profile=profile, layout=layout
+    )
     pattern_transform_seconds = time.perf_counter() - started
     pattern_total = None
     pattern_decode_seconds = 0.0
@@ -95,6 +98,7 @@ def _child(corpus: str, size: int, profile: str) -> dict:
     return {
         "corpus": corpus,
         "profile": profile,
+        "layout": layout,
         "raw_bytes": len(raw),
         "source_sha256": digest,
         "direct_nce_bytes": len(direct_payload),
@@ -127,30 +131,40 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--size", type=int, default=65536)
     parser.add_argument("--profiles", default="fast,balanced,master")
+    parser.add_argument("--layouts", default="interleaved,columnar")
     parser.add_argument("--output", type=Path)
     parser.add_argument("--child-corpus", choices=CORPORA)
     parser.add_argument("--child-profile", choices=PROFILES)
+    parser.add_argument("--child-layout", choices=LAYOUTS)
     args = parser.parse_args()
     if not 4096 <= args.size <= 4 * 1024 * 1024:
         parser.error("--size must be between 4096 and 4194304 bytes")
 
     if args.child_corpus:
-        if args.child_profile not in PROFILES:
-            parser.error("--child-profile is required for child mode")
-        print(json.dumps(_child(args.child_corpus, args.size, args.child_profile), sort_keys=True))
+        if args.child_profile not in PROFILES or args.child_layout not in LAYOUTS:
+            parser.error("--child-profile and --child-layout are required for child mode")
+        print(json.dumps(
+            _child(args.child_corpus, args.size, args.child_profile, args.child_layout),
+            sort_keys=True,
+        ))
         return 0
 
     profiles = tuple(part.strip() for part in args.profiles.split(",") if part.strip())
+    layouts = tuple(part.strip() for part in args.layouts.split(",") if part.strip())
     if not profiles or any(profile not in PROFILES for profile in profiles):
         parser.error(f"--profiles must be a comma-separated subset of {PROFILES}")
+    if not layouts or any(layout not in LAYOUTS for layout in layouts):
+        parser.error(f"--layouts must be a comma-separated subset of {LAYOUTS}")
 
     script = str(Path(__file__).resolve())
     rows = []
     for corpus in CORPORA:
         for profile in profiles:
-            proc = subprocess.run(
-                [sys.executable, "-B", script, "--child-corpus", corpus,
-                 "--child-profile", profile, "--size", str(args.size)],
+            for layout in layouts:
+                proc = subprocess.run(
+                    [sys.executable, "-B", script, "--child-corpus", corpus,
+                     "--child-profile", profile, "--child-layout", layout,
+                     "--size", str(args.size)],
                 check=True, capture_output=True, text=True,
                 env={**os.environ, "PYTHONHASHSEED": "0"},
             )
@@ -158,10 +172,15 @@ def main() -> int:
 
     summaries = []
     for profile in profiles:
-        subset = [row for row in rows if row["profile"] == profile]
-        summaries.append({
-            "profile": profile,
-            "corpora": len(subset),
+        for layout in layouts:
+            subset = [
+                row for row in rows
+                if row["profile"] == profile and row["layout"] == layout
+            ]
+            summaries.append({
+                "profile": profile,
+                "layout": layout,
+                "corpora": len(subset),
             "exact_roundtrip_cases": sum(row["roundtrip_exact"] for row in subset),
             "direct_nce_bytes": sum(row["direct_nce_bytes"] for row in subset),
             "pattern_candidate_bytes": sum(
@@ -173,14 +192,15 @@ def main() -> int:
                 row["selected_route"] == "Pattern+NCE" for row in subset
             ),
             "pattern_transform_seconds": round(sum(row["encode_seconds"]["pattern_transform"] for row in subset), 6),
-            "peak_rss_max_bytes": max(row["process_peak_rss_bytes"] for row in subset),
-        })
+                "peak_rss_max_bytes": max(row["process_peak_rss_bytes"] for row in subset),
+            })
 
     report = {
-        "benchmark": "NCE Drawing Pattern Canvas v1",
+        "benchmark": "NCE Drawing Pattern Canvas v1 and columnar v2",
         "size": args.size,
         "corpora": list(CORPORA),
         "profiles": list(profiles),
+        "layouts": list(layouts),
         "results": rows,
         "summary_by_profile": summaries,
         "warning": "Generated deterministic corpora are diagnostic fixtures; exact round-trip is required and compression gains are workload-specific.",

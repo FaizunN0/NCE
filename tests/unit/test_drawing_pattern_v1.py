@@ -67,6 +67,38 @@ class DrawingPatternV1Tests(unittest.TestCase):
         with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
             drawing_pattern_v1.decode(bytes(broken), len(raw))
 
+    def test_columnar_layout_roundtrips_mixed_templates_and_literals(self):
+        rows = [
+            f"event=write worker={index % 7} bytes={4096 + index} request=reqA{100000 + index}\n"
+            for index in range(140)
+        ]
+        rows += [
+            f"status=flush shard={index % 5} code={200 + index % 3}\n"
+            for index in range(80)
+        ]
+        rows.insert(17, "one-off literal with spaces and punctuation!\r\n")
+        rows.insert(91, "Unicode residual: Pacitan — teks tetap persis.\n")
+        raw = "".join(rows).encode("utf-8")
+        payload, report = drawing_pattern_v1.encode_with_report(
+            raw, profile="master", layout="columnar"
+        )
+        self.assertIsNotNone(payload)
+        self.assertEqual(report["layout"], "columnar")
+        self.assertEqual(report["wire_version"], 2)
+        self.assertEqual(struct.unpack_from("<B", payload, 4)[0], 2)
+        self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
+
+    def test_columnar_corruption_and_trailing_bytes_are_rejected(self):
+        raw = (b"event=write worker=1 bytes=4096\n" * 30)
+        payload = drawing_pattern_v1.encode(raw, layout="columnar")
+        self.assertIsNotNone(payload)
+        with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
+            drawing_pattern_v1.decode(payload + b"\x00", len(raw))
+        broken = bytearray(payload)
+        broken[-1] ^= 0x01
+        with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
+            drawing_pattern_v1.decode(bytes(broken), len(raw))
+
     def test_trailing_bytes_and_wrong_size_are_rejected(self):
         raw = b"worker=1 result=ok\nworker=2 result=ok\n" * 20
         payload = drawing_pattern_v1.encode(raw)
