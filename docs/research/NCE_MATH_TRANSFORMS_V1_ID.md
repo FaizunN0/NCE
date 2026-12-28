@@ -26,9 +26,11 @@ Modul nce/experiments/multi_transform_selector_v1.py membandingkan:
 1. NCE langsung;
 2. Delta1 + NCE;
 3. Delta2 + NCE;
-4. Drawing Adaptive + NCE.
+4. Drawing Adaptive + NCE;
+5. Context1 predictor + NCE;
+6. Context2 predictor + NCE.
 
-Semua kandidat membayar descriptor transform empat byte dalam benchmark. Kandidat transform hanya dipilih bila total payload lengkapnya lebih kecil daripada NCE langsung. Seri selalu dimenangkan NCE langsung. Selector menyimpan nama strategi dan panjang intermediate untuk prototipe, tetapi belum mengubah format arsip.
+Semua kandidat membayar descriptor transform empat byte dalam benchmark. Context1 memakai predictor online order-1 dan dibatasi 1 MiB per chunk; Context2 memakai dictionary konteks order-2 dan dibatasi 64 KiB per chunk sampai pengukuran RSS lebih matang. Kandidat transform hanya dipilih bila total payload lengkapnya lebih kecil daripada NCE langsung. Seri selalu dimenangkan NCE langsung. Selector menyimpan nama strategi dan panjang intermediate untuk prototipe, tetapi belum mengubah format arsip.
 
 Setiap kandidat eligible di-decode kembali dan dibandingkan byte-per-byte dengan input sebelum dianggap sah. Hasil terpilih juga diperiksa melalui ukuran dan CRC32.
 
@@ -76,6 +78,7 @@ Jalankan dari root repository:
 
     python -B -m unittest tests.unit.test_math_delta_v1 -v
     python -B -m unittest tests.unit.test_multi_transform_selector_v1 -v
+    python -B -m unittest tests.unit.test_context_predictor_transform_v1 -v
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --self-test --chunk-sizes 4096,16384
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --include-generated --chunk-sizes 65536,262144,1048576
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --large-self-test --chunk-sizes 65536,262144
@@ -86,6 +89,7 @@ Jalankan dari root repository:
 - Stress CI 256 KiB menguji empat fixture terkontrol pada chunk 64 KiB dan 256 KiB; ini masih jauh dari uji file puluhan GB.
 - Korpus bahasa nyata dan data multibahasa perlu ditambah dengan provenance yang jelas.
 - Selector masih eksperimen per chunk; belum menyimpan transform ID dalam arsip.
+- Context2 masih dibatasi 64 KiB karena dictionary konteks dapat tumbuh dan pemakaian RSS native/proses belum terukur.
 - Benchmark RAM penuh dan pengukuran multi-run masih diperlukan.
 - Model statistik H0/H1 belum menjadi entropy coder. Model storage/header harus ikut dibayar sebelum menguji range coder atau arithmetic coder.
 - Integrasi format .nce hanya setelah reader/writer, backward compatibility, dan pemulihan arsip sudah lulus.
