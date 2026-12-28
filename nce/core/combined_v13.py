@@ -26,13 +26,26 @@ def encode_prepared(raw_size: int, prepared, codec=None):
     codec = codec or NativeLZHFCodecV13()
     # Canonical intermediate NWD1 representation. Its decoder can validate
     # the dictionary and transformed payload lengths independently.
-    intermediate = nwd_prefix + struct.pack("<I", len(nwd_transformed)) + nwd_transformed
+    # Build one writable intermediate buffer. Native BMTF can read this
+    # bytearray directly, avoiding an additional full-size ctypes input copy.
+    intermediate = bytearray(len(nwd_prefix) + 4 + len(nwd_transformed))
+    prefix_size = len(nwd_prefix)
+    intermediate[:prefix_size] = nwd_prefix
+    struct.pack_into("<I", intermediate, prefix_size, len(nwd_transformed))
+    intermediate[prefix_size + 4:] = nwd_transformed
+    del prepared, nwd_prefix, nwd_transformed
+
     bmtf_prepared = NativeBMTFV13().transform(intermediate)
+    del intermediate
     if bmtf_prepared is None:
         return None
     bmtf_prefix, mtf_rle = bmtf_prepared
+    del bmtf_prepared
     packed = codec.compress(mtf_rle)
-    return OUTER_HEADER.pack(MAGIC, raw_size) + bmtf_prefix + PACKED_LENGTH.pack(len(packed)) + packed
+    del mtf_rle
+    result = OUTER_HEADER.pack(MAGIC, raw_size) + bmtf_prefix + PACKED_LENGTH.pack(len(packed)) + packed
+    del bmtf_prefix, packed
+    return result
 
 
 def encode_candidate(raw: bytes, codec=None):

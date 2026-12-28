@@ -27,15 +27,21 @@ class NativeBMTFV13:
         self.lib.nce_bmtf_inverse_v13.argtypes=[p8,ctypes.c_size_t,ctypes.c_size_t,ctypes.c_uint32,pp8,psz];self.lib.nce_bmtf_inverse_v13.restype=ctypes.c_int
         self.lib.nce_bmtf_free_v13.argtypes=[ctypes.c_void_p]
     @staticmethod
-    def _buffer(data:bytes):return (ctypes.c_uint8*len(data)).from_buffer_copy(data) if data else (ctypes.c_uint8*1)()
+    def _buffer(data: bytes | bytearray):
+        # Writable bytearrays can be exposed directly to C for the duration of
+        # the call. Immutable bytes keep the safe copy-based path.
+        if isinstance(data, bytearray):
+            return (ctypes.c_uint8 * len(data)).from_buffer(data) if data else (ctypes.c_uint8 * 1)()
+        return (ctypes.c_uint8 * len(data)).from_buffer_copy(data) if data else (ctypes.c_uint8 * 1)()
     def inverse(self,transformed:bytes,raw_size:int,primary:int)->bytes:
         src=self._buffer(transformed);out=ctypes.POINTER(ctypes.c_uint8)();n=ctypes.c_size_t(0)
         rc=self.lib.nce_bmtf_inverse_v13(src,len(transformed),raw_size,primary,ctypes.byref(out),ctypes.byref(n))
         if rc:raise NativeBMTFErrorV13(f'NBM1 inverse returned {rc}')
         try:return ctypes.string_at(out,n.value)
         finally:self.lib.nce_bmtf_free_v13(out)
-    def transform(self,raw:bytes):
-        raw=bytes(raw);src=self._buffer(raw);pre=ctypes.POINTER(ctypes.c_uint8)();pn=ctypes.c_size_t();out=ctypes.POINTER(ctypes.c_uint8)();on=ctypes.c_size_t()
+    def transform(self,raw:bytes|bytearray):
+        if not isinstance(raw,(bytes,bytearray)):raw=bytes(raw)
+        src=self._buffer(raw);pre=ctypes.POINTER(ctypes.c_uint8)();pn=ctypes.c_size_t();out=ctypes.POINTER(ctypes.c_uint8)();on=ctypes.c_size_t()
         rc=self.lib.nce_bmtf_transform_v13(src,len(raw),ctypes.byref(pre),ctypes.byref(pn),ctypes.byref(out),ctypes.byref(on))
         if rc==1:return None
         if rc:raise NativeBMTFErrorV13(f'NBM1 transform returned {rc}')

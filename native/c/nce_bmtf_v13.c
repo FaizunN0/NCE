@@ -23,13 +23,14 @@ int nce_bmtf_transform_v13(const uint8_t *s,size_t n,uint8_t **prefix,size_t*pre
     if((!s&&n)||!prefix||!prefix_n||!trans||!trans_n)return -1;
     *prefix=NULL;*prefix_n=0;*trans=NULL;*trans_n=0;
     if(n<64||n>UINT32_MAX)return 1;
-    /* Four O(n) arrays plus count workspaces. Cap per-block memory. */
+    /* Four O(n) suffix/class arrays; count workspace grows only to active classes. */
     if(n>4u*1024u*1024u)return 1;
     uint32_t *p=(uint32_t*)malloc(n*sizeof(uint32_t));
     uint32_t *pn=(uint32_t*)malloc(n*sizeof(uint32_t));
     uint32_t *c=(uint32_t*)malloc(n*sizeof(uint32_t));
     uint32_t *cn=(uint32_t*)malloc(n*sizeof(uint32_t));
-    uint32_t *cnt=(uint32_t*)calloc((n>256?n:256),sizeof(uint32_t));
+    size_t cnt_cap=256;
+    uint32_t *cnt=(uint32_t*)calloc(cnt_cap,sizeof(uint32_t));
     uint8_t *last=(uint8_t*)malloc(n);
     uint8_t *mtf_rle=NULL;size_t out_n=0,out_cap=0;
     if(!p||!pn||!c||!cn||!cnt||!last){free(p);free(pn);free(c);free(cn);free(cnt);free(last);return -2;}
@@ -43,6 +44,18 @@ int nce_bmtf_transform_v13(const uint8_t *s,size_t n,uint8_t **prefix,size_t*pre
 
     for(size_t len=1;len<n;){
         for(size_t i=0;i<n;i++)pn[i]=p[i]>=(uint32_t)len?p[i]-(uint32_t)len:(uint32_t)(p[i]+n-len);
+        if ((size_t)classes > cnt_cap) {
+            size_t new_cap = cnt_cap;
+            while (new_cap < (size_t)classes) {
+                if (new_cap > SIZE_MAX / 2u) goto oom;
+                new_cap *= 2u;
+            }
+            if (new_cap > SIZE_MAX / sizeof(uint32_t)) goto oom;
+            uint32_t *grown = (uint32_t *)realloc(cnt, new_cap * sizeof(uint32_t));
+            if (!grown) goto oom;
+            cnt = grown;
+            cnt_cap = new_cap;
+        }
         memset(cnt,0,classes*sizeof(uint32_t));
         for(size_t i=0;i<n;i++)cnt[c[pn[i]]]++;
         uint32_t acc=0;for(uint32_t i=0;i<classes;i++){uint32_t x=cnt[i];cnt[i]=acc;acc+=x;}
