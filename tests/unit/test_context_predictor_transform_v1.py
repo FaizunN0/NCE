@@ -42,6 +42,31 @@ class ContextPredictorTransformTests(unittest.TestCase):
             self.assertEqual(residual_a, residual_b)
             self.assertEqual(context.decode(residual_a, order=order), raw)
 
+    def test_parameterized_predictor_roundtrips_for_both_orders(self):
+        raw = ("konteks dengan pola huruf yang berulang. " * 300).encode("utf-8")
+        for order, settings in (
+            (1, ((1, 60), (2, 85), (4, 95))),
+            (2, ((2, 60), (4, 80), (8, 95))),
+        ):
+            for min_seen, confidence in settings:
+                residual = context.encode_with_params(
+                    raw, order=order, min_seen=min_seen, confidence_pct=confidence
+                )
+                self.assertIsNotNone(residual)
+                self.assertEqual(
+                    context.decode_with_params(
+                        residual, order=order, expected_size=len(raw),
+                        min_seen=min_seen, confidence_pct=confidence,
+                    ),
+                    raw,
+                )
+
+    def test_parameterized_predictor_rejects_invalid_thresholds(self):
+        with self.assertRaises(context.ContextTransformError):
+            context.encode_with_params(b"x", order=1, min_seen=0, confidence_pct=80)
+        with self.assertRaises(context.ContextTransformError):
+            context.encode_with_params(b"x", order=2, min_seen=2, confidence_pct=101)
+
     def test_order2_limit_returns_ineligible_without_allocation(self):
         raw = b"x" * (context.MAX_ORDER2_INPUT_BYTES + 1)
         self.assertIsNone(context.encode(raw, order=2))
