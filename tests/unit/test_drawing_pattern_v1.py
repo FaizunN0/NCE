@@ -177,6 +177,34 @@ class DrawingPatternV1Tests(unittest.TestCase):
             self.assertTrue(report["numeric_deltas_enabled"])
             self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
 
+    def test_numeric_delta_width_gate_falls_back_to_literal_slots(self):
+        numbers = [8 + (index % 3) for index in range(35)] + [
+            1000 + index for index in range(35)
+        ]
+        rows = [f"sequence={number} bytes={number * 17}\\n" for number in numbers]
+        raw = "".join(rows).encode("ascii")
+        payload, report = drawing_pattern_v1.encode_with_report(
+            raw, profile="balanced", layout="columnar", numeric_deltas=True
+        )
+        self.assertIsNotNone(payload)
+        self.assertEqual(report["delta_digit_columns"], 0)
+        self.assertEqual(report["wire_version"], 2)
+        self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
+
+    def test_numeric_delta_truncated_and_corrupted_streams_are_rejected(self):
+        rows = [f"sequence={index:06d} bytes={100000 + index:07d}\\n" for index in range(100)]
+        raw = "".join(rows).encode("ascii")
+        payload = drawing_pattern_v1.encode(
+            raw, profile="balanced", layout="columnar", numeric_deltas=True
+        )
+        self.assertIsNotNone(payload)
+        with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
+            drawing_pattern_v1.decode(payload[:-1], len(raw))
+        corrupted = bytearray(payload)
+        corrupted[-1] ^= 0x01
+        with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
+            drawing_pattern_v1.decode(bytes(corrupted), len(raw))
+
     def test_numeric_delta_is_disabled_by_default_and_interleaved(self):
         rows = [f"sequence={index:06d} bytes={100000 + index}\n" for index in range(100)]
         raw = "".join(rows).encode("ascii")

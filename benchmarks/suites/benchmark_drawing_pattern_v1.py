@@ -99,7 +99,7 @@ def _child(
         candidates.append((grammar_total, "Grammar+NCE"))
     if pattern_total is not None:
         candidates.append((pattern_total, "Pattern+NCE"))
-    selected = min(candidates, key=lambda row: row[0])[1]
+    selected_size, selected = min(candidates, key=lambda row: row[0])
     digest = hashlib.sha256(raw).hexdigest()
     return {
         "corpus": corpus,
@@ -119,6 +119,8 @@ def _child(
         ),
         "pattern_report": pattern_report,
         "selected_route": selected,
+        "selected_route_bytes": selected_size,
+        "selected_savings_vs_direct_bytes": len(direct_payload) - selected_size,
         "encode_seconds": {
             "direct_nce": round(direct_encode_seconds, 6),
             "grammar_transform": round(grammar_transform_seconds, 6),
@@ -232,6 +234,12 @@ def main() -> int:
                     ),
                     "pattern_saved_vs_direct_bytes": sum(
                         row["pattern_saved_vs_direct_bytes"] for row in subset
+                    ),
+                    "selected_route_bytes": sum(
+                        row["selected_route_bytes"] for row in subset
+                    ),
+                    "selected_savings_vs_direct_bytes": sum(
+                        row["selected_savings_vs_direct_bytes"] for row in subset
                     ),
                     "pattern_winning_corpora": sum(
                         row["selected_route"] == "Pattern+NCE" for row in subset

@@ -181,7 +181,7 @@ def encode_with_report(
 
     Profiles:
       fast: decimal fields and repeated lines, lower search effort.
-        balanced: also recognizes long hexadecimal fields.
+      balanced: also recognizes long hexadecimal fields.
       master: also recognizes mixed alphanumeric identifiers and searches more
               candidate patterns.
     categorical_words:
