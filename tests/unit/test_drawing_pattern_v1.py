@@ -88,6 +88,21 @@ class DrawingPatternV1Tests(unittest.TestCase):
         self.assertEqual(struct.unpack_from("<B", payload, 4)[0], 2)
         self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
 
+    def test_constant_numeric_fields_are_folded_into_template(self):
+        rows = [
+            f"event=flush code=200 worker={index % 5} bytes={1024 + index}\\n"
+            for index in range(60)
+        ]
+        raw = "".join(rows).encode("utf-8")
+        for layout in ("interleaved", "columnar"):
+            with self.subTest(layout=layout):
+                payload, report = drawing_pattern_v1.encode_with_report(
+                    raw, profile="balanced", layout=layout
+                )
+                self.assertIsNotNone(payload)
+                self.assertGreater(report["constant_slots_literalized"], 0)
+                self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
+
     def test_columnar_corruption_and_trailing_bytes_are_rejected(self):
         raw = (b"event=write worker=1 bytes=4096\n" * 30)
         payload = drawing_pattern_v1.encode(raw, layout="columnar")

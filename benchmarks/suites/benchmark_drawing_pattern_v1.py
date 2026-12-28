@@ -198,6 +198,10 @@ def main() -> int:
                 "pattern_winning_corpora": sum(
                     row["selected_route"] == "Pattern+NCE" for row in subset
                 ),
+                "constant_slots_literalized": sum(
+                    row["pattern_report"].get("constant_slots_literalized", 0)
+                    for row in subset
+                ),
                 "pattern_transform_seconds": round(
                     sum(row["encode_seconds"]["pattern_transform"] for row in subset), 6
                 ),

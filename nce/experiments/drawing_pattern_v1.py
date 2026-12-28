@@ -198,6 +198,45 @@ def encode_with_report(
         shape = tuple(shape_items)
         groups[shape].append((line_index, line, slots))
 
+    # A field that has the same exact bytes in every occurrence is structural,
+    # not residual data. Fold it into the template once before scoring candidates.
+    refined_groups: dict[tuple, list[tuple[int, bytes, list[bytes]]]] = defaultdict(list)
+    constant_slots_literalized = 0
+    for shape, occurrences in groups.items():
+        slot_count = sum(1 for tag, _value in shape if tag == _SLOT)
+        stable_values: dict[int, bytes] = {}
+        for slot_index in range(slot_count):
+            first_value = occurrences[0][2][slot_index]
+            if all(row[2][slot_index] == first_value for row in occurrences[1:]):
+                stable_values[slot_index] = first_value
+
+        if not stable_values:
+            refined_groups[shape].extend(occurrences)
+            continue
+
+        refined_shape: list[tuple[int, bytes | int]] = []
+        current_slot = 0
+        for tag, value in shape:
+            if tag == _SLOT:
+                if current_slot in stable_values:
+                    refined_shape.append((_LITERAL, stable_values[current_slot]))
+                else:
+                    refined_shape.append((_SLOT, value))
+                current_slot += 1
+            else:
+                refined_shape.append((tag, value))
+
+        for line_index, line, slots in occurrences:
+            residual_slots = [
+                value for index, value in enumerate(slots)
+                if index not in stable_values
+            ]
+            refined_groups[tuple(refined_shape)].append(
+                (line_index, line, residual_slots)
+            )
+        constant_slots_literalized += len(stable_values)
+
+    groups = refined_groups
     candidates = []
     for shape, occurrences in groups.items():
         if len(occurrences) < settings["min_occurrences"]:
@@ -298,6 +337,7 @@ def encode_with_report(
         "painted_lines": painted_lines,
         "residual_lines": len(lines) - painted_lines,
         "residual_value_bytes": residual_bytes,
+        "constant_slots_literalized": constant_slots_literalized,
         "candidate_shapes_considered": len(candidates),
     }
     if len(payload) >= len(raw):
