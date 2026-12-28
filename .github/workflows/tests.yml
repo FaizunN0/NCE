@@ -74,6 +74,14 @@ jobs:
           python -B -m unittest tests.unit.test_drawing_adaptive_v2 -v
           python -B benchmarks/suites/benchmark_drawing_v2.py --chunk-size 65536 --output /tmp/nce-drawing-v2.json
           python -B -c "import json; d=json.load(open('/tmp/nce-drawing-v2.json', encoding='utf-8')); s=d['summary']; assert s['corpora'] >= 1; assert s['exact_roundtrip_corpora'] == s['corpora']"
+      - name: Test Drawing Pattern Canvas and exact residual reconstruction
+        run: |
+          python -B -m unittest tests.unit.test_drawing_pattern_v1 -v
+      - name: Benchmark Drawing Pattern painter profiles
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B benchmarks/suites/benchmark_drawing_pattern_v1.py --size 65536 --profiles fast,balanced,master --output /tmp/nce-drawing-pattern-v1.json
+          python -B -c "import json; d=json.load(open('/tmp/nce-drawing-pattern-v1.json', encoding='utf-8')); assert len(d['results']) == 21; assert all(r['roundtrip_exact'] for r in d['results'])"
       - name: Smoke-test mathematical entropy model
         run: |
           python -B benchmarks/suites/benchmark_math_model_v1.py --self-test --chunk-sizes 4096,16384 --output /tmp/nce-math-model-smoke.json

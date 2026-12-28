@@ -79,3 +79,25 @@ Run:
     python -B benchmarks/suites/benchmark_drawing_v2.py --chunk-size 65536
 
 Repository files are reproducible development fixtures, not a representative substitute for independently sourced natural text, binary, compressed, encrypted or mixed user files. Do not promote the new encoder based only on this corpus. Integration requires broader independent corpora, measured RSS on target devices, decode timing, compatibility planning and a repeatable win after full metadata costs.
+
+
+## 9. Drawing Pattern Canvas v1: painter, sketch and residual
+
+The user-facing Drawing analogy is implemented first as an experimental structured-text transform:
+
+- **Detective:** scans line/token structure and identifies stable literals plus bounded variable fields (decimal values, long hexadecimal values, and mixed alphanumeric IDs depending on profile).
+- **Painter/profile:** FAST, BALANCED and MASTER control detection breadth and candidate-search effort. These profiles do not trade away byte accuracy.
+- **Downscale/sketch:** repeated line structures become compact templates; a line reference identifies the template.
+- **Residual:** every changing field value is stored verbatim, and any line that does not match a selected template is stored as a literal residual.
+- **Upscale/reconstruction:** decoder expands template literals and exact field values, then checks original size and CRC32.
+
+The format identifies the deterministic DPT1 algorithm version and painter profile ID. That ID describes the encoder profile, not the human author of the source document. No language model, external weights or pip package is required.
+
+The transform is a research pre-transform, not an integrated .nce codec. A complete nested-NCE comparison includes the four-byte transformed-length descriptor. It must beat direct NCE to be selected. Exact reconstruction does not mean the profile has semantic understanding; the current detector recognizes structural text patterns only.
+
+Run:
+
+    python -B -m unittest tests.unit.test_drawing_pattern_v1 -v
+    python -B benchmarks/suites/benchmark_drawing_pattern_v1.py --size 65536 --profiles fast,balanced,master
+
+The initial target corpora are repeated prose, JSONL-like records, CSV, source code, logs, multilingual UTF-8 and random bytes. Report exactness, template/residual counts, complete candidate bytes, encode/decode timing and process RSS. Do not use generated fixture wins as guarantees for arbitrary input.

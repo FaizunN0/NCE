@@ -1,0 +1,81 @@
+from __future__ import annotations
+
+import struct
+import unittest
+
+from nce.experiments import drawing_pattern_v1
+
+
+class DrawingPatternV1Tests(unittest.TestCase):
+    def test_structured_log_templates_reconstruct_exact_bytes(self):
+        rows = []
+        for index in range(180):
+            rows.append(
+                f"2026-12-28T20:{index % 60:02d}:00Z INFO "
+                f"worker={index % 4} request=0000{index:04x} "
+                f"event=chunk_complete result=verified bytes={262144 + index}\n"
+            )
+        raw = "".join(rows).encode("utf-8")
+        payload, report = drawing_pattern_v1.encode_with_report(raw, profile="balanced")
+        self.assertIsNotNone(payload)
+        self.assertGreater(report["template_count"], 0)
+        self.assertGreater(report["painted_lines"], 0)
+        self.assertLess(len(payload), len(raw))
+        self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
+
+    def test_profiles_keep_exactness_and_record_painter_id(self):
+        raw = (b"worker=1 event=verified size=128\n"
+               b"worker=2 event=verified size=256\n") * 20
+        for profile, profile_id in (("fast", 1), ("balanced", 2), ("master", 3)):
+            with self.subTest(profile=profile):
+                payload = drawing_pattern_v1.encode(raw, profile=profile)
+                if payload is not None:
+                    self.assertEqual(struct.unpack_from("<B", payload, 5)[0], profile_id)
+                    self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
+
+    def test_master_detects_mixed_alphanumeric_identifier(self):
+        raw = (
+            "record id=reqA100001 status=ok code=2026\n"
+            "record id=reqB100002 status=ok code=2027\n"
+        ).encode("utf-8") * 40
+        payload, report = drawing_pattern_v1.encode_with_report(raw, profile="master")
+        self.assertIsNotNone(payload)
+        self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
+        self.assertEqual(report["profile"], "master")
+
+    def test_exact_repeated_lines_can_be_painted_without_slots(self):
+        raw = (b"same stable record without changing any field\n" * 40)
+        payload, report = drawing_pattern_v1.encode_with_report(raw)
+        self.assertIsNotNone(payload)
+        self.assertGreater(report["painted_lines"], 0)
+        self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
+
+    def test_binary_and_empty_input_bypass(self):
+        for raw in (b"", b"\xff\x00\x01"):
+            payload, report = drawing_pattern_v1.encode_with_report(raw)
+            self.assertIsNone(payload)
+            self.assertFalse(report["eligible"])
+
+    def test_unknown_profile_and_header_corruption_rejected(self):
+        with self.assertRaises(ValueError):
+            drawing_pattern_v1.encode(b"x\n", profile="magic")
+        raw = b"worker=1 result=ok\nworker=2 result=ok\n" * 20
+        payload = drawing_pattern_v1.encode(raw)
+        self.assertIsNotNone(payload)
+        broken = bytearray(payload)
+        broken[5] = 99
+        with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
+            drawing_pattern_v1.decode(bytes(broken), len(raw))
+
+    def test_trailing_bytes_and_wrong_size_are_rejected(self):
+        raw = b"worker=1 result=ok\nworker=2 result=ok\n" * 20
+        payload = drawing_pattern_v1.encode(raw)
+        self.assertIsNotNone(payload)
+        with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
+            drawing_pattern_v1.decode(payload + b"\x00", len(raw))
+        with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
+            drawing_pattern_v1.decode(payload, len(raw) + 1)
+
+
+if __name__ == "__main__":
+    unittest.main()

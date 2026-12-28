@@ -1,0 +1,199 @@
+#!/usr/bin/env python3
+"""Compare direct NCE, grammar Drawing and Drawing Pattern Canvas profiles."""
+from __future__ import annotations
+
+import argparse
+import hashlib
+import json
+import os
+import resource
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parents[2]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+
+CORPORA = (
+    "repeated-text", "structured-jsonl", "csv", "python-source",
+    "logs", "multilingual", "random",
+)
+PROFILES = ("fast", "balanced", "master")
+CODE_NAMES = {
+    0: "RAW", 1: "LZSS", 2: "LZHF", 3: "NWD1+LZHF",
+    4: "BMTF+LZHF", 5: "NCB1",
+}
+
+
+def _peak_rss_bytes() -> int:
+    value = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    return int(value if sys.platform == "darwin" else value * 1024)
+
+
+def _child(corpus: str, size: int, profile: str) -> dict:
+    from benchmarks.suites.benchmark_hybrid_codecs_v1 import _corpus
+    from benchmarks.suites.benchmark_drawing_v1 import _decode_best
+    from nce.experiments import drawing_v1, drawing_pattern_v1
+    from nce_engine_v13 import _compress_chunk_worker
+
+    raw = _corpus(corpus, size)
+    started = time.perf_counter()
+    direct_payload, direct_codec, _ = _compress_chunk_worker(raw, "native")
+    direct_encode_seconds = time.perf_counter() - started
+    started = time.perf_counter()
+    direct_restored = _decode_best(direct_payload, direct_codec, len(raw))
+    direct_decode_seconds = time.perf_counter() - started
+    if direct_restored != raw:
+        raise SystemExit("direct NCE exact round-trip failed")
+
+    started = time.perf_counter()
+    grammar_payload, grammar_report = drawing_v1.encode_adaptive(raw)
+    grammar_transform_seconds = time.perf_counter() - started
+    grammar_total = None
+    grammar_decode_seconds = 0.0
+    if grammar_payload is not None:
+        started = time.perf_counter()
+        inner, codec_id, _ = _compress_chunk_worker(grammar_payload, "native")
+        grammar_encode_seconds = time.perf_counter() - started
+        grammar_total = 4 + len(inner)
+        started = time.perf_counter()
+        expanded = _decode_best(inner, codec_id, len(grammar_payload))
+        grammar_restored = drawing_v1.decode(expanded, len(raw))
+        grammar_decode_seconds = time.perf_counter() - started
+        if grammar_restored != raw:
+            raise SystemExit("grammar Drawing exact round-trip failed")
+    else:
+        grammar_encode_seconds = 0.0
+
+    started = time.perf_counter()
+    pattern_payload, pattern_report = drawing_pattern_v1.encode_with_report(raw, profile=profile)
+    pattern_transform_seconds = time.perf_counter() - started
+    pattern_total = None
+    pattern_decode_seconds = 0.0
+    pattern_inner_encode_seconds = 0.0
+    if pattern_payload is not None:
+        started = time.perf_counter()
+        inner, codec_id, _ = _compress_chunk_worker(pattern_payload, "native")
+        pattern_inner_encode_seconds = time.perf_counter() - started
+        pattern_total = 4 + len(inner)
+        started = time.perf_counter()
+        expanded = _decode_best(inner, codec_id, len(pattern_payload))
+        pattern_restored = drawing_pattern_v1.decode(expanded, len(raw))
+        pattern_decode_seconds = time.perf_counter() - started
+        if pattern_restored != raw:
+            raise SystemExit("Pattern Drawing exact round-trip failed")
+
+    candidates = [(len(direct_payload), "NCE")]
+    if grammar_total is not None:
+        candidates.append((grammar_total, "Grammar+NCE"))
+    if pattern_total is not None:
+        candidates.append((pattern_total, "Pattern+NCE"))
+    selected = min(candidates, key=lambda row: row[0])[1]
+    digest = hashlib.sha256(raw).hexdigest()
+    return {
+        "corpus": corpus,
+        "profile": profile,
+        "raw_bytes": len(raw),
+        "source_sha256": digest,
+        "direct_nce_bytes": len(direct_payload),
+        "direct_nce_codec": CODE_NAMES.get(direct_codec, "UNKNOWN"),
+        "grammar_drawing_candidate_bytes": grammar_total,
+        "pattern_drawing_candidate_bytes": pattern_total,
+        "pattern_saved_vs_direct_bytes": (
+            len(direct_payload) - pattern_total if pattern_total is not None else 0
+        ),
+        "pattern_report": pattern_report,
+        "selected_route": selected,
+        "encode_seconds": {
+            "direct_nce": round(direct_encode_seconds, 6),
+            "grammar_transform": round(grammar_transform_seconds, 6),
+            "grammar_nested_nce": round(grammar_encode_seconds, 6),
+            "pattern_transform": round(pattern_transform_seconds, 6),
+            "pattern_nested_nce": round(pattern_inner_encode_seconds, 6),
+        },
+        "decode_seconds": {
+            "direct_nce": round(direct_decode_seconds, 6),
+            "grammar_plus_nce": round(grammar_decode_seconds, 6),
+            "pattern_plus_nce": round(pattern_decode_seconds, 6),
+        },
+        "roundtrip_exact": True,
+        "process_peak_rss_bytes": _peak_rss_bytes(),
+    }
+
+
+def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--size", type=int, default=65536)
+    parser.add_argument("--profiles", default="fast,balanced,master")
+    parser.add_argument("--output", type=Path)
+    parser.add_argument("--child-corpus", choices=CORPORA)
+    parser.add_argument("--child-profile", choices=PROFILES)
+    args = parser.parse_args()
+    if not 4096 <= args.size <= 4 * 1024 * 1024:
+        parser.error("--size must be between 4096 and 4194304 bytes")
+
+    if args.child_corpus:
+        if args.child_profile not in PROFILES:
+            parser.error("--child-profile is required for child mode")
+        print(json.dumps(_child(args.child_corpus, args.size, args.child_profile), sort_keys=True))
+        return 0
+
+    profiles = tuple(part.strip() for part in args.profiles.split(",") if part.strip())
+    if not profiles or any(profile not in PROFILES for profile in profiles):
+        parser.error(f"--profiles must be a comma-separated subset of {PROFILES}")
+
+    script = str(Path(__file__).resolve())
+    rows = []
+    for corpus in CORPORA:
+        for profile in profiles:
+            proc = subprocess.run(
+                [sys.executable, "-B", script, "--child-corpus", corpus,
+                 "--child-profile", profile, "--size", str(args.size)],
+                check=True, capture_output=True, text=True,
+                env={**os.environ, "PYTHONHASHSEED": "0"},
+            )
+            rows.append(json.loads(proc.stdout.strip().splitlines()[-1]))
+
+    summaries = []
+    for profile in profiles:
+        subset = [row for row in rows if row["profile"] == profile]
+        summaries.append({
+            "profile": profile,
+            "corpora": len(subset),
+            "exact_roundtrip_cases": sum(row["roundtrip_exact"] for row in subset),
+            "direct_nce_bytes": sum(row["direct_nce_bytes"] for row in subset),
+            "pattern_candidate_bytes": sum(
+                row["pattern_drawing_candidate_bytes"] or row["direct_nce_bytes"]
+                for row in subset
+            ),
+            "pattern_saved_vs_direct_bytes": sum(row["pattern_saved_vs_direct_bytes"] for row in subset),
+            "pattern_winning_corpora": sum(
+                row["selected_route"] == "Pattern+NCE" for row in subset
+            ),
+            "pattern_transform_seconds": round(sum(row["encode_seconds"]["pattern_transform"] for row in subset), 6),
+            "peak_rss_max_bytes": max(row["process_peak_rss_bytes"] for row in subset),
+        })
+
+    report = {
+        "benchmark": "NCE Drawing Pattern Canvas v1",
+        "size": args.size,
+        "corpora": list(CORPORA),
+        "profiles": list(profiles),
+        "results": rows,
+        "summary_by_profile": summaries,
+        "warning": "Generated deterministic corpora are diagnostic fixtures; exact round-trip is required and compression gains are workload-specific.",
+    }
+    rendered = json.dumps(report, ensure_ascii=False, indent=2)
+    print(rendered)
+    if args.output:
+        args.output.parent.mkdir(parents=True, exist_ok=True)
+        args.output.write_text(rendered + "\n", encoding="utf-8")
+    if any(not row["roundtrip_exact"] for row in rows):
+        raise SystemExit("one or more Drawing Pattern cases failed exact round-trip")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
