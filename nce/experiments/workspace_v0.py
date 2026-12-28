@@ -29,6 +29,7 @@ MAX_MANIFEST_BYTES = 16 * 1024 * 1024
 MAX_ENTRIES = 1_000_000
 MAX_FILE_BYTES = (1 << 63) - 1
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
+_OBJECT_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 _DRIVE_RE = re.compile(r"^[A-Za-z]:")
 
 
@@ -166,8 +167,8 @@ def _validate_manifest(manifest: Any) -> dict[str, Any]:
         object_id = row.get("object_id")
         size = row.get("size")
         digest = row.get("sha256")
-        if not isinstance(object_id, str) or not object_id or object_id == MANIFEST_OBJECT_ID:
-            raise WorkspaceError("workspace file entry has an invalid object ID")
+        if not isinstance(object_id, str) or not _OBJECT_ID_RE.fullmatch(object_id) or object_id == MANIFEST_OBJECT_ID:
+            raise WorkspaceError("workspace file entry has an invalid 32-hex object ID")
         if object_id in object_ids:
             raise WorkspaceError("duplicate object ID in workspace manifest")
         object_ids.add(object_id)
