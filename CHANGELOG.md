@@ -7,7 +7,7 @@ This file summarizes user-visible changes. Detailed release notes are in [releas
 - Added the experimental DPT1 columnar residual layout (wire v2), while preserving wire v1 decoding.
 - Added invariant slot folding: repeated byte-identical fields are stored once in template literals rather than repeated residuals.
 - Expanded the Drawing Pattern CI benchmark to 42 cases (seven corpora × three profiles × two layouts); all exact round-trips pass across the four-Python CI matrix.
-- Latest benchmark: invariant folding reduced candidate payloads by 83–337 bytes versus the prior layout experiment, but the six configurations still remain 352–1,041 bytes larger than direct NCE in aggregate.
+- Latest benchmark snapshot is preserved at `benchmarks/results/drawing_pattern_layouts_20261228.json`; on the current fixtures, repeated text, Python source, and multilingual are the most consistent per-corpus wins, while JSONL, logs, and random data do not benefit.
 - Drawing remains experimental and is not connected to the standard NCE archive writer.
 - No archive-format, codec-ID, stable writer, or stable reader change.
 

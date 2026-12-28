@@ -106,7 +106,7 @@ Profil ini bukan kualitas semantik. MASTER tidak berarti lebih memahami makna. S
 
 ## 7. Benchmark terakhir yang tersedia
 
-CI terakhir pada Linux x86-64, Python 3.11; korpus diagnostik sintetis dengan target 64 KiB. Seluruh workflow matrix Python 3.10, 3.11, 3.12, dan 3.13 lulus pada [GitHub Actions run 52334772549](https://github.com/FaizunN0/NCE/actions/runs/52334772549).
+CI terakhir pada Linux x86-64, Python 3.11; korpus diagnostik sintetis dengan target 64 KiB. Seluruh workflow matrix Python 3.10, 3.11, 3.12, dan 3.13 lulus pada [GitHub Actions run 52334772549](https://github.com/FaizunN0/NCE/actions/runs/52334772549). Snapshot hasil 42 kasus disimpan di [drawing_pattern_layouts_20261228.json](../../benchmarks/results/drawing_pattern_layouts_20261228.json).
 
 ### 7.1 DPT1 Pattern Canvas: wire v1 dan v2
 
@@ -124,6 +124,20 @@ Baseline NCE langsung pada tujuh korpus berjumlah 75.516 B. Kandidat Pattern + N
 | MASTER | Columnar v2 | 75.516 B | 75.921 B | +405 B |
 
 Kolom selisih positif berarti kandidat Drawing + NCE masih lebih besar dari NCE langsung. Kemenangan per korpus: interleaved 3/7 dan columnar 4/7 untuk tiap profil. Namun tidak ada satu pun konfigurasi yang menang secara agregat.
+
+Rincian korpus yang menang konsisten pada seluruh enam kombinasi profil/layout:
+
+| Korpus | Jumlah kombinasi yang menang |
+|---|---:|
+| Repeated text | 6/6 |
+| Python source | 6/6 |
+| Multilingual | 6/6 |
+| CSV | 3/6 (columnar saja) |
+| Structured JSONL | 0/6 |
+| Logs | 0/6 |
+| Random | 0/6 |
+
+Ini menunjukkan Drawing paling menjanjikan pada teks berulang, multilingual, dan source code pada fixture ini. Kemenangan pada sebagian tipe data tidak boleh diekstrapolasi ke dokumen alami lain tanpa korpus independen.
 
 **Invariant slot folding** memindahkan field yang byte-identik di seluruh kemunculan pola ke literal template. Pada benchmark ini, total payload kandidat turun dibanding eksperimen sebelum folding sebesar 83–337 B bergantung profil/layout. Perbaikan itu nyata, tetapi belum cukup untuk melewati baseline NCE.
 
