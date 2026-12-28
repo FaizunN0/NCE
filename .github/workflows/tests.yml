@@ -104,6 +104,12 @@ jobs:
           python -B benchmarks/suites/benchmark_hybrid_memory_v2.py --size 1048576 --output /tmp/nce-hybrid-memory-v2.json
           python -B -c "import json; d=json.load(open('/tmp/nce-hybrid-memory-v2.json', encoding='utf-8')); c=d['comparison']; assert c['exact_roundtrip_both']; assert c['same_source_and_restored_sha256']; assert c['same_archive_bytes']; assert c['same_selected_chunk_codecs']; assert d['legacy']['process_peak_rss_bytes'] and d['memory_bounded']['process_peak_rss_bytes']"
 
+      - name: Test experimental native LZHF search-depth profiles
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B -m unittest tests.unit.test_lzhf_search_v14 -v
+          python -B benchmarks/suites/benchmark_hybrid_lzhf_search_v1.py --size 262144 --depths 64,128,256,512,1024 --output /tmp/nce-lzhf-search-depth-v1.json
+          python -B -c "import json; d=json.load(open('/tmp/nce-lzhf-search-depth-v1.json', encoding='utf-8')); assert len(d['results']) == 35; assert all(r['roundtrip_exact'] for r in d['results']); assert any(r['depth'] == 128 for r in d['results'])"
       - name: Sweep actual hybrid codec winners across data types
         if: matrix.python-version == '3.11'
         run: |

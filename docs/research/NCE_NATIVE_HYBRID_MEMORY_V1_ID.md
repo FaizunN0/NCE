@@ -49,3 +49,19 @@ These figures are allocation-size arithmetic, not measured process RSS. Unit tes
 ## 7. Corpus-based hybrid winner sweep
 
 The new benchmark suite packs seven deterministic corpus types through the actual NCEWriter worker: repeated prose, structured JSONL, CSV, generated Python source, logs, multilingual UTF-8, and deterministic random bytes. Each corpus runs in a fresh process and records the selected codec ID/name, selected payload size, final NCE archive size, encode/decode time, SHA-256, exact round-trip, archive verification, and process peak RSS. This is intended to expose which native path actually wins on each data shape; it does not assume NCB1 should win every corpus.
+
+
+## 8. Experimental LZHF match-search depth profiles
+
+The production LZHF encoder currently compiles with match-chain depth 128. The C implementation exposes NCE_CHAIN_DEPTH as a compile-time parameter, so the experiment adds isolated profiles at 64, 128, 256, 512 and 1024 without changing the production wrapper, NCE chunk IDs or NHL1 bitstream.
+
+Depth affects only how many hash-chain candidates the encoder explores when looking for a longer match. A deeper search can improve compression at additional CPU cost; it may also make no difference on data that has no useful matches. Decoding is independent of the search depth because the encoded NHL1 representation is unchanged.
+
+The benchmark injects each tuned codec into the complete native hybrid chunk worker, so NWD1, BMTF and NCB1 are tested with the same LZHF profile rather than testing only the standalone Huffman codec. Results record the selected codec, payload size, encode/decode time, peak process RSS and exact SHA-256 round-trip per corpus/depth.
+
+Run:
+
+    python -B -m unittest tests.unit.test_lzhf_search_v14 -v
+    python -B benchmarks/suites/benchmark_hybrid_lzhf_search_v1.py --size 262144 --depths 64,128,256,512,1024
+
+No new depth becomes the production default unless a repeatable reduction in complete hybrid payload size is demonstrated on broader inputs without an unacceptable encode-time or memory penalty. The default 128 profile remains unchanged until then.
