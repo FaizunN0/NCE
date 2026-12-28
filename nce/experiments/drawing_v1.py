@@ -19,6 +19,7 @@ import zlib
 
 MAGIC = b"DRW1"
 VERSION = 1
+ADAPTIVE_VERSION = 2
 _HEADER = struct.Struct("<4sBBHIIIIII")
 _TOKEN_RE = re.compile(r"(?:\w+|[^\w\s]+)\s*|\s+", re.UNICODE)
 
@@ -210,8 +211,9 @@ def encode(raw: bytes, *, max_rules: int = MAX_RULES) -> bytes | None:
             return mapped
         return dictionary_count + (symbol - all_terminal_count)
 
+    format_version = ADAPTIVE_VERSION if len(rules) > MAX_RULES else VERSION
     out = bytearray(_HEADER.pack(
-        MAGIC, VERSION, 0, 0,
+        MAGIC, format_version, 0, 0,
         len(raw), len(tokens), dictionary_count, len(rules), len(root),
         zlib.crc32(raw) & 0xFFFFFFFF,
     ))
@@ -277,13 +279,14 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
         raise DrawingError("truncated Drawing header")
     (magic, version, flags, reserved, raw_size, token_count, vocab_count,
      rule_count, root_count, crc32) = _HEADER.unpack_from(encoded)
-    if magic != MAGIC or version != VERSION or flags != 0 or reserved != 0:
+    if magic != MAGIC or version not in (VERSION, ADAPTIVE_VERSION) or flags != 0 or reserved != 0:
         raise DrawingError("unsupported or invalid Drawing header")
     if raw_size > MAX_RAW_BYTES or token_count > MAX_TOKENS:
         raise DrawingError("declared Drawing output exceeds safety limit")
     if expected_size is not None and raw_size != expected_size:
         raise DrawingError("Drawing original-size mismatch")
-    if vocab_count > MAX_VOCAB or rule_count > MAX_ADAPTIVE_RULES or root_count > MAX_TOKENS:
+    rule_limit = MAX_RULES if version == VERSION else MAX_ADAPTIVE_RULES
+    if vocab_count > MAX_VOCAB or rule_count > rule_limit or root_count > MAX_TOKENS:
         raise DrawingError("Drawing table count exceeds safety limit")
     if (token_count == 0) != (vocab_count == 0 and rule_count == 0 and root_count == 0):
         raise DrawingError("inconsistent empty Drawing stream")
@@ -429,4 +432,4 @@ def inspect(raw: bytes) -> dict:
     }
 
 
-__all__ = ["MAGIC", "VERSION", "MAX_RULES", "MAX_ADAPTIVE_RULES", "DrawingError", "encode", "encode_adaptive", "decode", "inspect"]
+__all__ = ["MAGIC", "VERSION", "ADAPTIVE_VERSION", "MAX_RULES", "MAX_ADAPTIVE_RULES", "DrawingError", "encode", "encode_adaptive", "decode", "inspect"]
