@@ -39,7 +39,7 @@ class DrawingAdaptiveTests(unittest.TestCase):
             drawing_v1.encode_adaptive(raw, max_rules=drawing_v1.MAX_ADAPTIVE_RULES + 1)
 
     def test_adaptive_encoder_reports_ineligible_binary(self):
-        payload, report = drawing_v1.encode_adaptive(b"\\xff\\x00")
+        payload, report = drawing_v1.encode_adaptive(b"\xff\x00")
         self.assertIsNone(payload)
         self.assertFalse(report["eligible"])
 
