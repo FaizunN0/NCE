@@ -51,7 +51,7 @@ def delta_spec(order: int) -> TransformSpec:
 
 class MultiTransformSelectorTests(unittest.TestCase):
     def test_math_delta_transform_wins_on_predictable_modular_sequence(self):
-        raw = bytes((19 + index * 73) & 0xFF for index in range(8192))
+        raw = bytes((3 * index * index + 7 * index + 9) & 0xFF for index in range(8192))
         selection = select_chunk(raw, rle_encode, [delta_spec(1), delta_spec(2)])
         self.assertEqual(selection.strategy, "delta2")
         self.assertLess(selection.selected_payload_bytes, selection.baseline_payload_bytes)
@@ -94,14 +94,14 @@ class MultiTransformSelectorTests(unittest.TestCase):
         self.assertEqual(selection.strategy, "NCE")
 
     def test_selected_transform_requires_registered_decoder(self):
-        raw = bytes((index * 31) & 0xFF for index in range(1024))
+        raw = bytes((3 * index * index + 7 * index + 9) & 0xFF for index in range(1024))
         selection = select_chunk(raw, rle_encode, [delta_spec(2)])
         self.assertEqual(selection.strategy, "delta2")
         with self.assertRaises(MultiTransformError):
             decode_selected(selection, rle_decode, {})
 
     def test_checksum_mismatch_is_rejected(self):
-        raw = bytes((index * 17) & 0xFF for index in range(1024))
+        raw = bytes((3 * index * index + 7 * index + 9) & 0xFF for index in range(1024))
         selection = select_chunk(raw, rle_encode, [delta_spec(1)])
         corrupted = replace(selection, source_crc32=selection.source_crc32 ^ 1)
         with self.assertRaises(MultiTransformError):
