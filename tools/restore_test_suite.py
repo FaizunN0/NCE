@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Restore compressed regression sources and compatibility fixtures with SHA-256 checks."""
+"""Restore bundled tests, compatibility fixtures and benchmark sources with SHA-256 checks."""
 from __future__ import annotations
 
 import base64
@@ -13,20 +13,24 @@ BUNDLE = ROOT / "tests" / "_bundle"
 MANIFEST = BUNDLE / "manifest.json"
 
 
+def _allowed_root(target_rel: PurePosixPath) -> Path:
+    parts = target_rel.parts
+    if parts and parts[0] == "tests":
+        return (ROOT / "tests").resolve()
+    if parts[:2] == ("compat", "v12") and len(parts) == 3:
+        return (ROOT / "compat" / "v12").resolve()
+    if parts[:2] == ("benchmarks", "results"):
+        return (ROOT / "benchmarks" / "results").resolve()
+    if parts[:2] == ("benchmarks", "suites"):
+        return (ROOT / "benchmarks" / "suites").resolve()
+    raise SystemExit(f"Target is outside allowed restore roots: {target_rel.as_posix()!r}")
+
+
 def _restore_entry(entry: dict) -> None:
     target_rel = PurePosixPath(entry.get("target", ""))
     if target_rel.is_absolute() or ".." in target_rel.parts or not target_rel.parts:
         raise SystemExit(f"Unsafe target path: {entry.get('target')!r}")
-
-    # Only the test tree and the dedicated v1.2 compatibility-fixture folder
-    # can be written by this restoration helper.
-    if target_rel.parts[0] == "tests":
-        allowed_root = (ROOT / "tests").resolve()
-    elif target_rel.parts[:2] == ("compat", "v12") and len(target_rel.parts) == 3:
-        allowed_root = (ROOT / "compat" / "v12").resolve()
-    else:
-        raise SystemExit(f"Target is outside allowed restore roots: {entry.get('target')!r}")
-
+    allowed_root = _allowed_root(target_rel)
     names = entry.get("bundle_files")
     if not isinstance(names, list) or not names:
         raise SystemExit(f"No bundle files for {entry.get('target')!r}")
@@ -59,13 +63,12 @@ def main() -> int:
     try:
         entries = json.loads(MANIFEST.read_text(encoding="utf-8"))
     except (OSError, json.JSONDecodeError) as exc:
-        raise SystemExit(f"Cannot read test bundle manifest: {exc}") from exc
+        raise SystemExit(f"Cannot read bundle manifest: {exc}") from exc
     if not isinstance(entries, list) or not entries:
-        raise SystemExit("Test bundle manifest is empty or invalid.")
-
+        raise SystemExit("Bundle manifest is empty or invalid.")
     for entry in entries:
         _restore_entry(entry)
-    print(f"Restored {len(entries)} regression sources/fixtures; SHA-256 verified.")
+    print(f"Restored {len(entries)} bundled files (tests, fixtures, benchmarks); SHA-256 verified.")
     return 0
 
 
