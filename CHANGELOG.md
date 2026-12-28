@@ -4,10 +4,11 @@ This file summarizes user-visible changes. Detailed release notes are in [releas
 
 ## Unreleased — research updates (2026-12-28)
 
-- Added Drawing Pattern Canvas v1, an experimental text-only template/residual transform with FAST, BALANCED, and MASTER detector profiles.
-- Added exact residual reconstruction tests and a seven-corpus / three-profile CI benchmark.
-- Added Drawing Text Engine status documentation and a research documentation index.
-- Drawing remains experimental and is not connected to the standard NCE archive writer. The latest diagnostic benchmark passed all 21 exact round-trips but did not beat direct NCE in aggregate.
+- Added the experimental DPT1 columnar residual layout (wire v2), while preserving wire v1 decoding.
+- Added invariant slot folding: repeated byte-identical fields are stored once in template literals rather than repeated residuals.
+- Expanded the Drawing Pattern CI benchmark to 42 cases (seven corpora × three profiles × two layouts); all exact round-trips pass across the four-Python CI matrix.
+- Latest benchmark: invariant folding reduced candidate payloads by 83–337 bytes versus the prior layout experiment, but the six configurations still remain 352–1,041 bytes larger than direct NCE in aggregate.
+- Drawing remains experimental and is not connected to the standard NCE archive writer.
 - No archive-format, codec-ID, stable writer, or stable reader change.
 
 ## 1.4.3-alpha.1 — Source layout and reproducible packaging

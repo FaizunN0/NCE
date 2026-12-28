@@ -80,14 +80,17 @@ Memeriksa ukuran dan jumlah record, referensi template, tipe slot, batas ekspans
 | DRW1 grammar | `nce/experiments/drawing_v1.py` | Token UTF-8, vocabulary, grammar pasangan, root sequence, decoder | Eksperimen |
 | DRW1 adaptive v1 | File yang sama | Budget 0–8 aturan | Eksperimen |
 | DRW1 adaptive v2 | File yang sama | Hingga 24 aturan, shortlist 256 pasangan, tokenisasi sekali, grammar inkremental | Eksperimen |
-| DPT1 Pattern Canvas | `nce/experiments/drawing_pattern_v1.py` | Template baris, slot angka/hex/ID, literal residual, decoder exact | Eksperimen |
+| DPT1 Pattern Canvas | `nce/experiments/drawing_pattern_v1.py` | Template baris, slot angka/hex/ID, residual literal dan slot konstan, decoder exact | Eksperimen |
+| DPT1 wire v2 | File yang sama | Residual columnar per template dan posisi slot; decoder tetap mendukung wire v1 | Eksperimen |
+| DPT1 invariant folding | File yang sama | Nilai slot yang identik pada semua baris satu pola dipindah ke literal template | Eksperimen |
 | DPT1 profiles | File yang sama | FAST, BALANCED, MASTER mengatur lebar deteksi | Eksperimen |
 | Benchmark DPT1 | `benchmarks/suites/benchmark_drawing_pattern_v1.py` | Membandingkan DPT1 + NCE dengan NCE langsung pada 7 korpus | Diagnostik |
 
 ### Format transformasi
 
 - **DRW1** adalah transformasi token/grammar. Wire version 1 dan 2 mempertahankan batas grammar lama; adaptive v2 dapat menghasilkan wire version 3 bila aturan melebihi delapan.
-- **DPT1** adalah Pattern Canvas: definisi template, referensi baris, dan slot residual.
+- **DPT1 wire v1** menyimpan residual slot secara berurutan per baris; **wire v2** menyimpan referensi baris lebih dulu lalu residual per kolom/template. Decoder mendukung keduanya.
+- DPT1 juga melipat slot yang nilainya identik di seluruh kemunculan pola menjadi literal template, sehingga nilainya tidak perlu diulang sebagai residual.
 - Keduanya bukan format arsip NCE dan bukan codec ID baru.
 - Reader yang tidak mengenal versi transformasi baru harus menolak payload secara eksplisit.
 
@@ -103,25 +106,30 @@ Profil ini bukan kualitas semantik. MASTER tidak berarti lebih memahami makna. S
 
 ## 7. Benchmark terakhir yang tersedia
 
-CI pada Linux x86-64, Python 3.11; korpus diagnostik berukuran target 64 KiB. Hasil sintetis tidak menjamin hasil serupa pada dokumen pengguna.
+CI terakhir pada Linux x86-64, Python 3.11; korpus diagnostik sintetis dengan target 64 KiB. Seluruh workflow matrix Python 3.10, 3.11, 3.12, dan 3.13 lulus pada [GitHub Actions run 52334772549](https://github.com/FaizunN0/NCE/actions/runs/52334772549).
 
-CI matrix Python 3.10, 3.11, 3.12, dan 3.13 lulus pada [GitHub Actions run 52330965241](https://github.com/FaizunN0/NCE/actions/runs/52330965241).
+### 7.1 DPT1 Pattern Canvas: wire v1 dan v2
 
-### 7.1 DPT1 Pattern Canvas
+Benchmark membandingkan dua layout residual (interleaved dan columnar), tiga profil painter, serta tujuh bentuk korpus: total **42 kasus**. Semua 42 kasus exact round-trip. Pengujian unit juga mencakup slot konstan, template campuran, residual literal, Unicode, checksum, dan penolakan payload rusak.
 
-Tujuh bentuk data diuji dengan tiga profil, total 21 kasus. Semua 21 kasus exact round-trip.
+Baseline NCE langsung pada tujuh korpus berjumlah 75.516 B. Kandidat Pattern + NCE memakai hasil akhir setelah transformasi dan kompresi dalam NCE; bila transformasi tidak dipilih, biaya langsung NCE dipakai sebagai fallback pada agregat.
 
-| Profil | NCE langsung | Kandidat Pattern + NCE | Selisih terhadap NCE | Waktu transform total |
-|---|---:|---:|---:|---:|
-| FAST | 75.516 B | 76.706 B | +1.190 B | 0,046180 s |
-| BALANCED | 75.516 B | 76.005 B | +489 B | 0,056042 s |
-| MASTER | 75.516 B | 75.962 B | +446 B | 0,070292 s |
+| Profil | Layout | NCE langsung | Pattern + NCE | Selisih |
+|---|---|---:|---:|---:|
+| FAST | Interleaved v1 | 75.516 B | 76.557 B | +1.041 B |
+| FAST | Columnar v2 | 75.516 B | 76.441 B | +925 B |
+| BALANCED | Interleaved v1 | 75.516 B | 75.922 B | +406 B |
+| BALANCED | Columnar v2 | 75.516 B | 75.970 B | +454 B |
+| MASTER | Interleaved v1 | 75.516 B | 75.868 B | +352 B |
+| MASTER | Columnar v2 | 75.516 B | 75.921 B | +405 B |
 
-Tiga dari tujuh korpus memiliki kandidat Pattern yang menang secara individual pada tiap profil. Namun agregat seluruh kandidat tetap lebih besar karena kerugian pada korpus lain melebihi penghematan tersebut. Selector harus tetap memilih NCE langsung jika Pattern tidak menang.
+Kolom selisih positif berarti kandidat Drawing + NCE masih lebih besar dari NCE langsung. Kemenangan per korpus: interleaved 3/7 dan columnar 4/7 untuk tiap profil. Namun tidak ada satu pun konfigurasi yang menang secara agregat.
 
-Peak RSS maksimum per profil sekitar 29,3 MB pada proses benchmark ini. Ini bukan pemisahan alokasi DPT1 saja dan bukan estimasi kebutuhan RAM minimum perangkat Android.
+**Invariant slot folding** memindahkan field yang byte-identik di seluruh kemunculan pola ke literal template. Pada benchmark ini, total payload kandidat turun dibanding eksperimen sebelum folding sebesar 83–337 B bergantung profil/layout. Perbaikan itu nyata, tetapi belum cukup untuk melewati baseline NCE.
 
-**Kesimpulan:** DPT1 membuktikan template + residual dapat memulihkan teks secara persis. Ia belum membuktikan penghematan agregat dibanding NCE langsung.
+Waktu transform per profil/layout berada pada rentang 0,041074–0,059906 s. Peak RSS maksimum tiap kelompok sekitar 30,1–30,5 MB pada proses benchmark. RSS adalah puncak proses terisolasi, bukan alokasi Drawing saja dan bukan estimasi minimum RAM perangkat Android.
+
+**Keputusan:** wire v2 dan invariant folding tetap eksperimen. Keduanya valid secara rekonstruksi, tetapi belum layak dipromosikan sebagai peningkatan rasio kompresi dibanding NCE langsung. Selector tetap harus memilih jalur NCE langsung ketika ukuran akhir lebih kecil.
 
 ### 7.2 DRW1 adaptive v2
 

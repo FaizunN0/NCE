@@ -70,7 +70,7 @@ Korpus yang dibuat ulang adalah fixture baru dan tidak boleh dianggap identik by
 - [Indeks dokumentasi riset](docs/research/README_ID.md)
 - Source: `nce/experiments/drawing_v1.py` dan `nce/experiments/drawing_pattern_v1.py`
 
-Benchmark terakhir menjalankan 21 kombinasi DPT1 (7 korpus × 3 profil), semuanya exact round-trip. Namun total kandidat Pattern + NCE masih 446–1.190 byte lebih besar daripada NCE langsung pada korpus diagnostik tersebut. Drawing belum dinyatakan menang dan belum diaktifkan di encoder utama.
+Benchmark terakhir menjalankan 42 kombinasi DPT1 (7 korpus × 3 profil × 2 layout), semuanya exact round-trip. Invariant slot folding memperkecil kandidat 83–337 byte dibanding eksperimen sebelumnya, tetapi enam konfigurasi masih 352–1.041 byte lebih besar daripada NCE langsung. Drawing belum dinyatakan menang dan belum diaktifkan di encoder utama.
 
 ## Struktur source
 
