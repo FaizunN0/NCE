@@ -181,7 +181,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
         numbers = [8 + (index % 3) for index in range(35)] + [
             1000 + index for index in range(35)
         ]
-        rows = [f"sequence={number} bytes={number * 17}\\n" for number in numbers]
+        rows = [f"sequence={number} bytes={number * 17}\n" for number in numbers]
         raw = "".join(rows).encode("ascii")
         payload, report = drawing_pattern_v1.encode_with_report(
             raw, profile="balanced", layout="columnar", numeric_deltas=True
@@ -192,7 +192,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
         self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
 
     def test_numeric_delta_truncated_and_corrupted_streams_are_rejected(self):
-        rows = [f"sequence={index:06d} bytes={100000 + index:07d}\\n" for index in range(100)]
+        rows = [f"sequence={index:06d} bytes={100000 + index:07d}\n" for index in range(100)]
         raw = "".join(rows).encode("ascii")
         payload = drawing_pattern_v1.encode(
             raw, profile="balanced", layout="columnar", numeric_deltas=True
