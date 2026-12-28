@@ -161,7 +161,7 @@ def main() -> int:
         sample = (
             "aku suka susu di meja. Di meja diletakkan susu putih. "
             "Aku meminum susu tersebut di gelas. Di gelas ada sebuah tanda "
-            "yang bergambar meja\\n"
+            "yang bergambar meja\n"
         ).encode("utf-8")
         corpora.append(("user_drawing_example", sample))
         docs = (
@@ -183,8 +183,8 @@ def main() -> int:
 
     if args.self_test:
         line = (
-            b'{"topic":"susu","location":"meja","note":"aku suka susu di meja"}\\n'
-            b"Catatan ini mengulang struktur yang sama untuk menguji grammar.\\n"
+            b'{"topic":"susu","location":"meja","note":"aku suka susu di meja"}\n'
+            b"Catatan ini mengulang struktur yang sama untuk menguji grammar.\n"
         )
         corpora.append(("self_test_repeated_text", (line * 48)[:8192]))
 
@@ -219,7 +219,7 @@ def main() -> int:
     print(serialized)
     target = args.output or (root / "benchmarks" / "results" / "drawing_adaptive_v1.json")
     target.parent.mkdir(parents=True, exist_ok=True)
-    target.write_text(serialized + "\\n", encoding="utf-8")
+    target.write_text(serialized + "\n", encoding="utf-8")
     print(f"WROTE {target}")
     return 0
 
