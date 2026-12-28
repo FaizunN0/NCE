@@ -117,6 +117,8 @@ Peak RSS proses tercatat **33.247.232 byte (31,7 MiB)**. Ini high-water mark sat
 
 Laporan juga merekam `process_peak_rss_bytes` lewat `resource.getrusage`. Ini mencakup alokasi Python dan native C, tetapi merupakan high-water mark seluruh proses benchmark, bukan RSS terisolasi masing-masing kandidat. Pengukuran `tracemalloc` tetap dilaporkan terpisah sebagai peak alokasi Python pada pencarian kandidat per chunk.
 
+Hasil sweep CI pada empat fixture deterministik 4 KiB: seluruh 4 file pulih byte-per-byte. Dari semua chunk, selector memilih NCE langsung sebanyak 18 kali, Delta1 sebanyak 8 kali, dan Delta2 sebanyak 8 kali. **Context1 dan Context2 tidak pernah menjadi pemenang**, termasuk pada 12 konfigurasi ambang tambahan. Jadi parameter sweep awal belum menemukan domain tempat predictor lama ini mengalahkan NCE/Delta. Kandidatnya tetap hanya untuk penelitian, bukan rekomendasi aktif.
+
 Perintah sweep terbatas:
 
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --self-test --context-sweep --chunk-sizes 4096
