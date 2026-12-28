@@ -1,0 +1,2096 @@
+{
+  "report": "NCE Drawing Pattern Canvas benchmark",
+  "report_date": "2026-12-28",
+  "source_commit": "17b0520ff05c60dcf0074cb2d58ef49fee7b4b50",
+  "github_actions_run": 52334772549,
+  "environment": {
+    "platform": "Linux x86_64",
+    "python": "3.11.18",
+    "target_input_size_bytes": 65536
+  },
+  "method": {
+    "cases": 42,
+    "corpora": [
+      "repeated-text",
+      "structured-jsonl",
+      "csv",
+      "python-source",
+      "logs",
+      "multilingual",
+      "random"
+    ],
+    "profiles": [
+      "fast",
+      "balanced",
+      "master"
+    ],
+    "layouts": [
+      "interleaved",
+      "columnar"
+    ],
+    "direct_baseline_bytes": 75516,
+    "candidate_sizes_include_inner_nce": true,
+    "fallback_when_pattern_transform_is_not_smaller": "direct NCE",
+    "exact_roundtrip_required": true
+  },
+  "summary_by_profile_and_layout": [
+    {
+      "profile": "fast",
+      "layout": "interleaved",
+      "corpora": 7,
+      "exact_roundtrip_cases": 7,
+      "direct_nce_bytes": 75516,
+      "pattern_candidate_bytes": 76557,
+      "pattern_saved_vs_direct_bytes": -1041,
+      "pattern_winning_corpora": 3,
+      "constant_slots_literalized": 2080,
+      "pattern_transform_seconds": 0.041353,
+      "peak_rss_max_bytes": 30543872
+    },
+    {
+      "profile": "fast",
+      "layout": "columnar",
+      "corpora": 7,
+      "exact_roundtrip_cases": 7,
+      "direct_nce_bytes": 75516,
+      "pattern_candidate_bytes": 76441,
+      "pattern_saved_vs_direct_bytes": -925,
+      "pattern_winning_corpora": 4,
+      "constant_slots_literalized": 2080,
+      "pattern_transform_seconds": 0.041074,
+      "peak_rss_max_bytes": 30343168
+    },
+    {
+      "profile": "balanced",
+      "layout": "interleaved",
+      "corpora": 7,
+      "exact_roundtrip_cases": 7,
+      "direct_nce_bytes": 75516,
+      "pattern_candidate_bytes": 75922,
+      "pattern_saved_vs_direct_bytes": -406,
+      "pattern_winning_corpora": 3,
+      "constant_slots_literalized": 731,
+      "pattern_transform_seconds": 0.048875,
+      "peak_rss_max_bytes": 30240768
+    },
+    {
+      "profile": "balanced",
+      "layout": "columnar",
+      "corpora": 7,
+      "exact_roundtrip_cases": 7,
+      "direct_nce_bytes": 75516,
+      "pattern_candidate_bytes": 75970,
+      "pattern_saved_vs_direct_bytes": -454,
+      "pattern_winning_corpora": 4,
+      "constant_slots_literalized": 731,
+      "pattern_transform_seconds": 0.048177,
+      "peak_rss_max_bytes": 30105600
+    },
+    {
+      "profile": "master",
+      "layout": "interleaved",
+      "corpora": 7,
+      "exact_roundtrip_cases": 7,
+      "direct_nce_bytes": 75516,
+      "pattern_candidate_bytes": 75868,
+      "pattern_saved_vs_direct_bytes": -352,
+      "pattern_winning_corpora": 3,
+      "constant_slots_literalized": 511,
+      "pattern_transform_seconds": 0.058325,
+      "peak_rss_max_bytes": 30216192
+    },
+    {
+      "profile": "master",
+      "layout": "columnar",
+      "corpora": 7,
+      "exact_roundtrip_cases": 7,
+      "direct_nce_bytes": 75516,
+      "pattern_candidate_bytes": 75921,
+      "pattern_saved_vs_direct_bytes": -405,
+      "pattern_winning_corpora": 4,
+      "constant_slots_literalized": 511,
+      "pattern_transform_seconds": 0.059906,
+      "peak_rss_max_bytes": 30162944
+    }
+  ],
+  "per_corpus_wins": [
+    {
+      "corpus": "repeated-text",
+      "winning_cases": 6,
+      "total_cases": 6
+    },
+    {
+      "corpus": "structured-jsonl",
+      "winning_cases": 0,
+      "total_cases": 6
+    },
+    {
+      "corpus": "csv",
+      "winning_cases": 3,
+      "total_cases": 6
+    },
+    {
+      "corpus": "python-source",
+      "winning_cases": 6,
+      "total_cases": 6
+    },
+    {
+      "corpus": "logs",
+      "winning_cases": 0,
+      "total_cases": 6
+    },
+    {
+      "corpus": "multilingual",
+      "winning_cases": 6,
+      "total_cases": 6
+    },
+    {
+      "corpus": "random",
+      "winning_cases": 0,
+      "total_cases": 6
+    }
+  ],
+  "winning_cases": [
+    {
+      "corpus": "repeated-text",
+      "profile": "fast",
+      "layout": "interleaved",
+      "saved_bytes": 426
+    },
+    {
+      "corpus": "repeated-text",
+      "profile": "fast",
+      "layout": "columnar",
+      "saved_bytes": 426
+    },
+    {
+      "corpus": "repeated-text",
+      "profile": "balanced",
+      "layout": "interleaved",
+      "saved_bytes": 426
+    },
+    {
+      "corpus": "repeated-text",
+      "profile": "balanced",
+      "layout": "columnar",
+      "saved_bytes": 426
+    },
+    {
+      "corpus": "repeated-text",
+      "profile": "master",
+      "layout": "interleaved",
+      "saved_bytes": 426
+    },
+    {
+      "corpus": "repeated-text",
+      "profile": "master",
+      "layout": "columnar",
+      "saved_bytes": 426
+    },
+    {
+      "corpus": "csv",
+      "profile": "fast",
+      "layout": "columnar",
+      "saved_bytes": 146
+    },
+    {
+      "corpus": "csv",
+      "profile": "balanced",
+      "layout": "columnar",
+      "saved_bytes": 146
+    },
+    {
+      "corpus": "csv",
+      "profile": "master",
+      "layout": "columnar",
+      "saved_bytes": 144
+    },
+    {
+      "corpus": "python-source",
+      "profile": "fast",
+      "layout": "interleaved",
+      "saved_bytes": 119
+    },
+    {
+      "corpus": "python-source",
+      "profile": "fast",
+      "layout": "columnar",
+      "saved_bytes": 99
+    },
+    {
+      "corpus": "python-source",
+      "profile": "balanced",
+      "layout": "interleaved",
+      "saved_bytes": 121
+    },
+    {
+      "corpus": "python-source",
+      "profile": "balanced",
+      "layout": "columnar",
+      "saved_bytes": 98
+    },
+    {
+      "corpus": "python-source",
+      "profile": "master",
+      "layout": "interleaved",
+      "saved_bytes": 171
+    },
+    {
+      "corpus": "python-source",
+      "profile": "master",
+      "layout": "columnar",
+      "saved_bytes": 149
+    },
+    {
+      "corpus": "multilingual",
+      "profile": "fast",
+      "layout": "interleaved",
+      "saved_bytes": 377
+    },
+    {
+      "corpus": "multilingual",
+      "profile": "fast",
+      "layout": "columnar",
+      "saved_bytes": 377
+    },
+    {
+      "corpus": "multilingual",
+      "profile": "balanced",
+      "layout": "interleaved",
+      "saved_bytes": 377
+    },
+    {
+      "corpus": "multilingual",
+      "profile": "balanced",
+      "layout": "columnar",
+      "saved_bytes": 377
+    },
+    {
+      "corpus": "multilingual",
+      "profile": "master",
+      "layout": "interleaved",
+      "saved_bytes": 377
+    },
+    {
+      "corpus": "multilingual",
+      "profile": "master",
+      "layout": "columnar",
+      "saved_bytes": 377
+    }
+  ],
+  "results": [
+    {
+      "corpus": "repeated-text",
+      "decode_seconds": {
+        "direct_nce": 0.001787,
+        "grammar_plus_nce": 0.004356,
+        "pattern_plus_nce": 0.000785
+      },
+      "direct_nce_bytes": 810,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.020904,
+        "grammar_nested_nce": 0.001686,
+        "grammar_transform": 0.112538,
+        "pattern_nested_nce": 0.000563,
+        "pattern_transform": 0.004887
+      },
+      "grammar_drawing_candidate_bytes": 416,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 384,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 1,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 1075,
+        "layout": "interleaved",
+        "painted_lines": 324,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 88,
+        "saved_bytes": 64461,
+        "saved_percent": 98.3597,
+        "template_count": 1,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 426,
+      "process_peak_rss_bytes": 28844032,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "e89ba186c178d90a52a2801c0153d655f589c7a83344fd60ac4205562783397b"
+    },
+    {
+      "corpus": "repeated-text",
+      "decode_seconds": {
+        "direct_nce": 0.001572,
+        "grammar_plus_nce": 0.00437,
+        "pattern_plus_nce": 0.001387
+      },
+      "direct_nce_bytes": 810,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.020047,
+        "grammar_nested_nce": 0.00165,
+        "grammar_transform": 0.112135,
+        "pattern_nested_nce": 0.000517,
+        "pattern_transform": 0.004952
+      },
+      "grammar_drawing_candidate_bytes": 416,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 384,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 1,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 1075,
+        "layout": "columnar",
+        "painted_lines": 324,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 88,
+        "saved_bytes": 64461,
+        "saved_percent": 98.3597,
+        "template_count": 1,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 426,
+      "process_peak_rss_bytes": 28938240,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "e89ba186c178d90a52a2801c0153d655f589c7a83344fd60ac4205562783397b"
+    },
+    {
+      "corpus": "repeated-text",
+      "decode_seconds": {
+        "direct_nce": 0.001755,
+        "grammar_plus_nce": 0.004522,
+        "pattern_plus_nce": 0.000802
+      },
+      "direct_nce_bytes": 810,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.01973,
+        "grammar_nested_nce": 0.0018,
+        "grammar_transform": 0.115,
+        "pattern_nested_nce": 0.000684,
+        "pattern_transform": 0.006552
+      },
+      "grammar_drawing_candidate_bytes": 416,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 384,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 1,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 1075,
+        "layout": "interleaved",
+        "painted_lines": 324,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 88,
+        "saved_bytes": 64461,
+        "saved_percent": 98.3597,
+        "template_count": 1,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 426,
+      "process_peak_rss_bytes": 28819456,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "e89ba186c178d90a52a2801c0153d655f589c7a83344fd60ac4205562783397b"
+    },
+    {
+      "corpus": "repeated-text",
+      "decode_seconds": {
+        "direct_nce": 0.002009,
+        "grammar_plus_nce": 0.004382,
+        "pattern_plus_nce": 0.001333
+      },
+      "direct_nce_bytes": 810,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.020949,
+        "grammar_nested_nce": 0.001722,
+        "grammar_transform": 0.113691,
+        "pattern_nested_nce": 0.00062,
+        "pattern_transform": 0.006341
+      },
+      "grammar_drawing_candidate_bytes": 416,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 384,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 1,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 1075,
+        "layout": "columnar",
+        "painted_lines": 324,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 88,
+        "saved_bytes": 64461,
+        "saved_percent": 98.3597,
+        "template_count": 1,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 426,
+      "process_peak_rss_bytes": 28848128,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "e89ba186c178d90a52a2801c0153d655f589c7a83344fd60ac4205562783397b"
+    },
+    {
+      "corpus": "repeated-text",
+      "decode_seconds": {
+        "direct_nce": 0.001582,
+        "grammar_plus_nce": 0.004398,
+        "pattern_plus_nce": 0.000817
+      },
+      "direct_nce_bytes": 810,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.020021,
+        "grammar_nested_nce": 0.00175,
+        "grammar_transform": 0.112743,
+        "pattern_nested_nce": 0.000623,
+        "pattern_transform": 0.008824
+      },
+      "grammar_drawing_candidate_bytes": 416,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 384,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 1,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 1075,
+        "layout": "interleaved",
+        "painted_lines": 324,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 88,
+        "saved_bytes": 64461,
+        "saved_percent": 98.3597,
+        "template_count": 1,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 426,
+      "process_peak_rss_bytes": 28856320,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "e89ba186c178d90a52a2801c0153d655f589c7a83344fd60ac4205562783397b"
+    },
+    {
+      "corpus": "repeated-text",
+      "decode_seconds": {
+        "direct_nce": 0.001519,
+        "grammar_plus_nce": 0.004234,
+        "pattern_plus_nce": 0.001282
+      },
+      "direct_nce_bytes": 810,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.019698,
+        "grammar_nested_nce": 0.00168,
+        "grammar_transform": 0.110774,
+        "pattern_nested_nce": 0.000578,
+        "pattern_transform": 0.008308
+      },
+      "grammar_drawing_candidate_bytes": 416,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 384,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 1,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 1075,
+        "layout": "columnar",
+        "painted_lines": 324,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 88,
+        "saved_bytes": 64461,
+        "saved_percent": 98.3597,
+        "template_count": 1,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 426,
+      "process_peak_rss_bytes": 28934144,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "e89ba186c178d90a52a2801c0153d655f589c7a83344fd60ac4205562783397b"
+    },
+    {
+      "corpus": "structured-jsonl",
+      "decode_seconds": {
+        "direct_nce": 0.002,
+        "grammar_plus_nce": 0.00831,
+        "pattern_plus_nce": 0.00166
+      },
+      "direct_nce_bytes": 2149,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.017217,
+        "grammar_nested_nce": 0.002888,
+        "grammar_transform": 0.054946,
+        "pattern_nested_nce": 0.004927,
+        "pattern_transform": 0.006376
+      },
+      "grammar_drawing_candidate_bytes": 2315,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 2997,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 3,
+        "constant_slots_literalized": 619,
+        "eligible": true,
+        "encoded_bytes": 40102,
+        "layout": "interleaved",
+        "painted_lines": 100,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 123,
+        "residual_value_bytes": 37872,
+        "saved_bytes": 25434,
+        "saved_percent": 38.8092,
+        "template_count": 3,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": -848,
+      "process_peak_rss_bytes": 29487104,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "f36e9f395534c12bf5c70867b72e8c161cfd3f400e01bc64aa921c4bb8e127bc"
+    },
+    {
+      "corpus": "structured-jsonl",
+      "decode_seconds": {
+        "direct_nce": 0.001958,
+        "grammar_plus_nce": 0.008158,
+        "pattern_plus_nce": 0.001792
+      },
+      "direct_nce_bytes": 2149,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.017378,
+        "grammar_nested_nce": 0.002877,
+        "grammar_transform": 0.055798,
+        "pattern_nested_nce": 0.004797,
+        "pattern_transform": 0.006406
+      },
+      "grammar_drawing_candidate_bytes": 2315,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 2963,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 3,
+        "constant_slots_literalized": 619,
+        "eligible": true,
+        "encoded_bytes": 40102,
+        "layout": "columnar",
+        "painted_lines": 100,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 123,
+        "residual_value_bytes": 37872,
+        "saved_bytes": 25434,
+        "saved_percent": 38.8092,
+        "template_count": 3,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": -814,
+      "process_peak_rss_bytes": 29593600,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "f36e9f395534c12bf5c70867b72e8c161cfd3f400e01bc64aa921c4bb8e127bc"
+    },
+    {
+      "corpus": "structured-jsonl",
+      "decode_seconds": {
+        "direct_nce": 0.002007,
+        "grammar_plus_nce": 0.00827,
+        "pattern_plus_nce": 0.002052
+      },
+      "direct_nce_bytes": 2149,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.017233,
+        "grammar_nested_nce": 0.002834,
+        "grammar_transform": 0.054736,
+        "pattern_nested_nce": 0.001862,
+        "pattern_transform": 0.006435
+      },
+      "grammar_drawing_candidate_bytes": 2315,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 2436,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 6,
+        "constant_slots_literalized": 16,
+        "eligible": true,
+        "encoded_bytes": 7949,
+        "layout": "interleaved",
+        "painted_lines": 222,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 4116,
+        "saved_bytes": 57587,
+        "saved_percent": 87.8708,
+        "template_count": 6,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": -287,
+      "process_peak_rss_bytes": 29200384,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "f36e9f395534c12bf5c70867b72e8c161cfd3f400e01bc64aa921c4bb8e127bc"
+    },
+    {
+      "corpus": "structured-jsonl",
+      "decode_seconds": {
+        "direct_nce": 0.001968,
+        "grammar_plus_nce": 0.008879,
+        "pattern_plus_nce": 0.002514
+      },
+      "direct_nce_bytes": 2149,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.017194,
+        "grammar_nested_nce": 0.003036,
+        "grammar_transform": 0.055133,
+        "pattern_nested_nce": 0.002248,
+        "pattern_transform": 0.006486
+      },
+      "grammar_drawing_candidate_bytes": 2315,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 2385,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 6,
+        "constant_slots_literalized": 16,
+        "eligible": true,
+        "encoded_bytes": 7949,
+        "layout": "columnar",
+        "painted_lines": 222,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 4116,
+        "saved_bytes": 57587,
+        "saved_percent": 87.8708,
+        "template_count": 6,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": -236,
+      "process_peak_rss_bytes": 29331456,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "f36e9f395534c12bf5c70867b72e8c161cfd3f400e01bc64aa921c4bb8e127bc"
+    },
+    {
+      "corpus": "structured-jsonl",
+      "decode_seconds": {
+        "direct_nce": 0.001971,
+        "grammar_plus_nce": 0.008261,
+        "pattern_plus_nce": 0.002046
+      },
+      "direct_nce_bytes": 2149,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.017439,
+        "grammar_nested_nce": 0.00287,
+        "grammar_transform": 0.054154,
+        "pattern_nested_nce": 0.001933,
+        "pattern_transform": 0.008035
+      },
+      "grammar_drawing_candidate_bytes": 2315,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 2433,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 6,
+        "constant_slots_literalized": 16,
+        "eligible": true,
+        "encoded_bytes": 7949,
+        "layout": "interleaved",
+        "painted_lines": 222,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 4116,
+        "saved_bytes": 57587,
+        "saved_percent": 87.8708,
+        "template_count": 6,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": -284,
+      "process_peak_rss_bytes": 29184000,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "f36e9f395534c12bf5c70867b72e8c161cfd3f400e01bc64aa921c4bb8e127bc"
+    },
+    {
+      "corpus": "structured-jsonl",
+      "decode_seconds": {
+        "direct_nce": 0.002836,
+        "grammar_plus_nce": 0.008085,
+        "pattern_plus_nce": 0.002348
+      },
+      "direct_nce_bytes": 2149,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.018466,
+        "grammar_nested_nce": 0.002792,
+        "grammar_transform": 0.055451,
+        "pattern_nested_nce": 0.001981,
+        "pattern_transform": 0.008113
+      },
+      "grammar_drawing_candidate_bytes": 2315,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 2383,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 6,
+        "constant_slots_literalized": 16,
+        "eligible": true,
+        "encoded_bytes": 7949,
+        "layout": "columnar",
+        "painted_lines": 222,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 4116,
+        "saved_bytes": 57587,
+        "saved_percent": 87.8708,
+        "template_count": 6,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": -234,
+      "process_peak_rss_bytes": 29241344,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "f36e9f395534c12bf5c70867b72e8c161cfd3f400e01bc64aa921c4bb8e127bc"
+    },
+    {
+      "corpus": "csv",
+      "decode_seconds": {
+        "direct_nce": 0.000935,
+        "grammar_plus_nce": 0.009076,
+        "pattern_plus_nce": 0.002934
+      },
+      "direct_nce_bytes": 2492,
+      "direct_nce_codec": "BMTF+LZHF",
+      "encode_seconds": {
+        "direct_nce": 0.021362,
+        "grammar_nested_nce": 0.002513,
+        "grammar_transform": 0.068494,
+        "pattern_nested_nce": 0.004768,
+        "pattern_transform": 0.006557
+      },
+      "grammar_drawing_candidate_bytes": 2464,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 2474,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 13,
+        "constant_slots_literalized": 1,
+        "eligible": true,
+        "encoded_bytes": 18188,
+        "layout": "interleaved",
+        "painted_lines": 822,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 12653,
+        "saved_bytes": 47348,
+        "saved_percent": 72.2473,
+        "template_count": 13,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 18,
+      "process_peak_rss_bytes": 30248960,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Grammar+NCE",
+      "source_sha256": "87fc63ad8f6d50d4ee1f395465cb305da76020fc424ed3bb8f441b4e3cb37ca6"
+    },
+    {
+      "corpus": "csv",
+      "decode_seconds": {
+        "direct_nce": 0.000926,
+        "grammar_plus_nce": 0.00912,
+        "pattern_plus_nce": 0.003589
+      },
+      "direct_nce_bytes": 2492,
+      "direct_nce_codec": "BMTF+LZHF",
+      "encode_seconds": {
+        "direct_nce": 0.02197,
+        "grammar_nested_nce": 0.002612,
+        "grammar_transform": 0.06852,
+        "pattern_nested_nce": 0.004132,
+        "pattern_transform": 0.006321
+      },
+      "grammar_drawing_candidate_bytes": 2464,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 2346,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 13,
+        "constant_slots_literalized": 1,
+        "eligible": true,
+        "encoded_bytes": 18188,
+        "layout": "columnar",
+        "painted_lines": 822,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 12653,
+        "saved_bytes": 47348,
+        "saved_percent": 72.2473,
+        "template_count": 13,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 146,
+      "process_peak_rss_bytes": 30162944,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "87fc63ad8f6d50d4ee1f395465cb305da76020fc424ed3bb8f441b4e3cb37ca6"
+    },
+    {
+      "corpus": "csv",
+      "decode_seconds": {
+        "direct_nce": 0.00097,
+        "grammar_plus_nce": 0.009787,
+        "pattern_plus_nce": 0.003097
+      },
+      "direct_nce_bytes": 2492,
+      "direct_nce_codec": "BMTF+LZHF",
+      "encode_seconds": {
+        "direct_nce": 0.023692,
+        "grammar_nested_nce": 0.002683,
+        "grammar_transform": 0.070635,
+        "pattern_nested_nce": 0.005284,
+        "pattern_transform": 0.008488
+      },
+      "grammar_drawing_candidate_bytes": 2464,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 2470,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 13,
+        "constant_slots_literalized": 1,
+        "eligible": true,
+        "encoded_bytes": 18188,
+        "layout": "interleaved",
+        "painted_lines": 822,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 12653,
+        "saved_bytes": 47348,
+        "saved_percent": 72.2473,
+        "template_count": 13,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 22,
+      "process_peak_rss_bytes": 30240768,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Grammar+NCE",
+      "source_sha256": "87fc63ad8f6d50d4ee1f395465cb305da76020fc424ed3bb8f441b4e3cb37ca6"
+    },
+    {
+      "corpus": "csv",
+      "decode_seconds": {
+        "direct_nce": 0.000946,
+        "grammar_plus_nce": 0.009518,
+        "pattern_plus_nce": 0.003553
+      },
+      "direct_nce_bytes": 2492,
+      "direct_nce_codec": "BMTF+LZHF",
+      "encode_seconds": {
+        "direct_nce": 0.021876,
+        "grammar_nested_nce": 0.00276,
+        "grammar_transform": 0.069677,
+        "pattern_nested_nce": 0.004216,
+        "pattern_transform": 0.007823
+      },
+      "grammar_drawing_candidate_bytes": 2464,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 2346,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 13,
+        "constant_slots_literalized": 1,
+        "eligible": true,
+        "encoded_bytes": 18188,
+        "layout": "columnar",
+        "painted_lines": 822,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 12653,
+        "saved_bytes": 47348,
+        "saved_percent": 72.2473,
+        "template_count": 13,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 146,
+      "process_peak_rss_bytes": 30105600,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "87fc63ad8f6d50d4ee1f395465cb305da76020fc424ed3bb8f441b4e3cb37ca6"
+    },
+    {
+      "corpus": "csv",
+      "decode_seconds": {
+        "direct_nce": 0.001037,
+        "grammar_plus_nce": 0.009296,
+        "pattern_plus_nce": 0.002937
+      },
+      "direct_nce_bytes": 2492,
+      "direct_nce_codec": "BMTF+LZHF",
+      "encode_seconds": {
+        "direct_nce": 0.022005,
+        "grammar_nested_nce": 0.002639,
+        "grammar_transform": 0.069162,
+        "pattern_nested_nce": 0.004695,
+        "pattern_transform": 0.009483
+      },
+      "grammar_drawing_candidate_bytes": 2464,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 2470,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 13,
+        "constant_slots_literalized": 1,
+        "eligible": true,
+        "encoded_bytes": 18188,
+        "layout": "interleaved",
+        "painted_lines": 822,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 12653,
+        "saved_bytes": 47348,
+        "saved_percent": 72.2473,
+        "template_count": 13,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 22,
+      "process_peak_rss_bytes": 30216192,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Grammar+NCE",
+      "source_sha256": "87fc63ad8f6d50d4ee1f395465cb305da76020fc424ed3bb8f441b4e3cb37ca6"
+    },
+    {
+      "corpus": "csv",
+      "decode_seconds": {
+        "direct_nce": 0.000919,
+        "grammar_plus_nce": 0.009712,
+        "pattern_plus_nce": 0.003649
+      },
+      "direct_nce_bytes": 2492,
+      "direct_nce_codec": "BMTF+LZHF",
+      "encode_seconds": {
+        "direct_nce": 0.021968,
+        "grammar_nested_nce": 0.0026,
+        "grammar_transform": 0.070522,
+        "pattern_nested_nce": 0.004421,
+        "pattern_transform": 0.009882
+      },
+      "grammar_drawing_candidate_bytes": 2464,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 2348,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 13,
+        "constant_slots_literalized": 1,
+        "eligible": true,
+        "encoded_bytes": 18188,
+        "layout": "columnar",
+        "painted_lines": 822,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 12653,
+        "saved_bytes": 47348,
+        "saved_percent": 72.2473,
+        "template_count": 13,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 144,
+      "process_peak_rss_bytes": 30162944,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "87fc63ad8f6d50d4ee1f395465cb305da76020fc424ed3bb8f441b4e3cb37ca6"
+    },
+    {
+      "corpus": "python-source",
+      "decode_seconds": {
+        "direct_nce": 0.001685,
+        "grammar_plus_nce": 0.007779,
+        "pattern_plus_nce": 0.001586
+      },
+      "direct_nce_bytes": 1218,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.017056,
+        "grammar_nested_nce": 0.002652,
+        "grammar_transform": 0.054935,
+        "pattern_nested_nce": 0.002291,
+        "pattern_transform": 0.008854
+      },
+      "grammar_drawing_candidate_bytes": 1141,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 1099,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 5,
+        "constant_slots_literalized": 221,
+        "eligible": true,
+        "encoded_bytes": 19857,
+        "layout": "interleaved",
+        "painted_lines": 1102,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 222,
+        "residual_value_bytes": 16593,
+        "saved_bytes": 45679,
+        "saved_percent": 69.7006,
+        "template_count": 5,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 119,
+      "process_peak_rss_bytes": 29343744,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "dda3cb1b99db5cca05b9cb576eb3b136f4d2fe8f6bbdc2de8768d204643b60bf"
+    },
+    {
+      "corpus": "python-source",
+      "decode_seconds": {
+        "direct_nce": 0.001639,
+        "grammar_plus_nce": 0.008265,
+        "pattern_plus_nce": 0.002478
+      },
+      "direct_nce_bytes": 1218,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.017856,
+        "grammar_nested_nce": 0.002839,
+        "grammar_transform": 0.053369,
+        "pattern_nested_nce": 0.003,
+        "pattern_transform": 0.009035
+      },
+      "grammar_drawing_candidate_bytes": 1141,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 1119,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 5,
+        "constant_slots_literalized": 221,
+        "eligible": true,
+        "encoded_bytes": 19857,
+        "layout": "columnar",
+        "painted_lines": 1102,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 222,
+        "residual_value_bytes": 16593,
+        "saved_bytes": 45679,
+        "saved_percent": 69.7006,
+        "template_count": 5,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 99,
+      "process_peak_rss_bytes": 29278208,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "dda3cb1b99db5cca05b9cb576eb3b136f4d2fe8f6bbdc2de8768d204643b60bf"
+    },
+    {
+      "corpus": "python-source",
+      "decode_seconds": {
+        "direct_nce": 0.001933,
+        "grammar_plus_nce": 0.008135,
+        "pattern_plus_nce": 0.001715
+      },
+      "direct_nce_bytes": 1218,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.018268,
+        "grammar_nested_nce": 0.003004,
+        "grammar_transform": 0.054885,
+        "pattern_nested_nce": 0.002932,
+        "pattern_transform": 0.011096
+      },
+      "grammar_drawing_candidate_bytes": 1141,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 1097,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 5,
+        "constant_slots_literalized": 221,
+        "eligible": true,
+        "encoded_bytes": 19857,
+        "layout": "interleaved",
+        "painted_lines": 1102,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 222,
+        "residual_value_bytes": 16593,
+        "saved_bytes": 45679,
+        "saved_percent": 69.7006,
+        "template_count": 5,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 121,
+      "process_peak_rss_bytes": 29253632,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "dda3cb1b99db5cca05b9cb576eb3b136f4d2fe8f6bbdc2de8768d204643b60bf"
+    },
+    {
+      "corpus": "python-source",
+      "decode_seconds": {
+        "direct_nce": 0.001735,
+        "grammar_plus_nce": 0.007779,
+        "pattern_plus_nce": 0.002451
+      },
+      "direct_nce_bytes": 1218,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.017092,
+        "grammar_nested_nce": 0.002659,
+        "grammar_transform": 0.052472,
+        "pattern_nested_nce": 0.00271,
+        "pattern_transform": 0.010557
+      },
+      "grammar_drawing_candidate_bytes": 1141,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 1120,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 5,
+        "constant_slots_literalized": 221,
+        "eligible": true,
+        "encoded_bytes": 19857,
+        "layout": "columnar",
+        "painted_lines": 1102,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 222,
+        "residual_value_bytes": 16593,
+        "saved_bytes": 45679,
+        "saved_percent": 69.7006,
+        "template_count": 5,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 98,
+      "process_peak_rss_bytes": 29220864,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "dda3cb1b99db5cca05b9cb576eb3b136f4d2fe8f6bbdc2de8768d204643b60bf"
+    },
+    {
+      "corpus": "python-source",
+      "decode_seconds": {
+        "direct_nce": 0.001645,
+        "grammar_plus_nce": 0.007921,
+        "pattern_plus_nce": 0.002107
+      },
+      "direct_nce_bytes": 1218,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.016778,
+        "grammar_nested_nce": 0.002637,
+        "grammar_transform": 0.055646,
+        "pattern_nested_nce": 0.001659,
+        "pattern_transform": 0.012394
+      },
+      "grammar_drawing_candidate_bytes": 1141,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 1047,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 6,
+        "constant_slots_literalized": 1,
+        "eligible": true,
+        "encoded_bytes": 7809,
+        "layout": "interleaved",
+        "painted_lines": 1323,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 4217,
+        "saved_bytes": 57727,
+        "saved_percent": 88.0844,
+        "template_count": 6,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 171,
+      "process_peak_rss_bytes": 29192192,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "dda3cb1b99db5cca05b9cb576eb3b136f4d2fe8f6bbdc2de8768d204643b60bf"
+    },
+    {
+      "corpus": "python-source",
+      "decode_seconds": {
+        "direct_nce": 0.001645,
+        "grammar_plus_nce": 0.007867,
+        "pattern_plus_nce": 0.002987
+      },
+      "direct_nce_bytes": 1218,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.017185,
+        "grammar_nested_nce": 0.002678,
+        "grammar_transform": 0.0525,
+        "pattern_nested_nce": 0.001721,
+        "pattern_transform": 0.013267
+      },
+      "grammar_drawing_candidate_bytes": 1141,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 1069,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 6,
+        "constant_slots_literalized": 1,
+        "eligible": true,
+        "encoded_bytes": 7809,
+        "layout": "columnar",
+        "painted_lines": 1323,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 1,
+        "residual_value_bytes": 4217,
+        "saved_bytes": 57727,
+        "saved_percent": 88.0844,
+        "template_count": 6,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 149,
+      "process_peak_rss_bytes": 29114368,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "dda3cb1b99db5cca05b9cb576eb3b136f4d2fe8f6bbdc2de8768d204643b60bf"
+    },
+    {
+      "corpus": "logs",
+      "decode_seconds": {
+        "direct_nce": 0.003283,
+        "grammar_plus_nce": 0.009524,
+        "pattern_plus_nce": 0.002431
+      },
+      "direct_nce_bytes": 2325,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.018315,
+        "grammar_nested_nce": 0.003557,
+        "grammar_transform": 0.065735,
+        "pattern_nested_nce": 0.006678,
+        "pattern_transform": 0.009524
+      },
+      "grammar_drawing_candidate_bytes": 2662,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 3458,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 38,
+        "constant_slots_literalized": 1239,
+        "eligible": true,
+        "encoded_bytes": 54148,
+        "layout": "interleaved",
+        "painted_lines": 142,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 233,
+        "residual_value_bytes": 42674,
+        "saved_bytes": 11388,
+        "saved_percent": 17.3767,
+        "template_count": 38,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": -1133,
+      "process_peak_rss_bytes": 30543872,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "a002c0c4252cba0ed1b191dee670715ff028caf3aecbc978cdfee6f94abbdd6b"
+    },
+    {
+      "corpus": "logs",
+      "decode_seconds": {
+        "direct_nce": 0.002362,
+        "grammar_plus_nce": 0.009302,
+        "pattern_plus_nce": 0.002685
+      },
+      "direct_nce_bytes": 2325,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.018776,
+        "grammar_nested_nce": 0.003749,
+        "grammar_transform": 0.064838,
+        "pattern_nested_nce": 0.006411,
+        "pattern_transform": 0.009325
+      },
+      "grammar_drawing_candidate_bytes": 2662,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 3484,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 38,
+        "constant_slots_literalized": 1239,
+        "eligible": true,
+        "encoded_bytes": 54148,
+        "layout": "columnar",
+        "painted_lines": 142,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 233,
+        "residual_value_bytes": 42674,
+        "saved_bytes": 11388,
+        "saved_percent": 17.3767,
+        "template_count": 38,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": -1159,
+      "process_peak_rss_bytes": 30343168,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "a002c0c4252cba0ed1b191dee670715ff028caf3aecbc978cdfee6f94abbdd6b"
+    },
+    {
+      "corpus": "logs",
+      "decode_seconds": {
+        "direct_nce": 0.00205,
+        "grammar_plus_nce": 0.009023,
+        "pattern_plus_nce": 0.004452
+      },
+      "direct_nce_bytes": 2325,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.017216,
+        "grammar_nested_nce": 0.003572,
+        "grammar_transform": 0.063932,
+        "pattern_nested_nce": 0.005256,
+        "pattern_transform": 0.010212
+      },
+      "grammar_drawing_candidate_bytes": 2662,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 3390,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 110,
+        "constant_slots_literalized": 493,
+        "eligible": true,
+        "encoded_bytes": 37604,
+        "layout": "interleaved",
+        "painted_lines": 366,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 9,
+        "residual_value_bytes": 6610,
+        "saved_bytes": 27932,
+        "saved_percent": 42.6208,
+        "template_count": 110,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": -1065,
+      "process_peak_rss_bytes": 29212672,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "a002c0c4252cba0ed1b191dee670715ff028caf3aecbc978cdfee6f94abbdd6b"
+    },
+    {
+      "corpus": "logs",
+      "decode_seconds": {
+        "direct_nce": 0.002163,
+        "grammar_plus_nce": 0.009465,
+        "pattern_plus_nce": 0.005529
+      },
+      "direct_nce_bytes": 2325,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.018602,
+        "grammar_nested_nce": 0.003677,
+        "grammar_transform": 0.065746,
+        "pattern_nested_nce": 0.005686,
+        "pattern_transform": 0.011002
+      },
+      "grammar_drawing_candidate_bytes": 2662,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 3590,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 110,
+        "constant_slots_literalized": 493,
+        "eligible": true,
+        "encoded_bytes": 37604,
+        "layout": "columnar",
+        "painted_lines": 366,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 9,
+        "residual_value_bytes": 6610,
+        "saved_bytes": 27932,
+        "saved_percent": 42.6208,
+        "template_count": 110,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": -1265,
+      "process_peak_rss_bytes": 29274112,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "a002c0c4252cba0ed1b191dee670715ff028caf3aecbc978cdfee6f94abbdd6b"
+    },
+    {
+      "corpus": "logs",
+      "decode_seconds": {
+        "direct_nce": 0.002232,
+        "grammar_plus_nce": 0.009344,
+        "pattern_plus_nce": 0.004484
+      },
+      "direct_nce_bytes": 2325,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.020577,
+        "grammar_nested_nce": 0.003533,
+        "grammar_transform": 0.065469,
+        "pattern_nested_nce": 0.005315,
+        "pattern_transform": 0.012159
+      },
+      "grammar_drawing_candidate_bytes": 2662,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 3389,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 110,
+        "constant_slots_literalized": 493,
+        "eligible": true,
+        "encoded_bytes": 37604,
+        "layout": "interleaved",
+        "painted_lines": 366,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 9,
+        "residual_value_bytes": 6610,
+        "saved_bytes": 27932,
+        "saved_percent": 42.6208,
+        "template_count": 110,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": -1064,
+      "process_peak_rss_bytes": 29179904,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "a002c0c4252cba0ed1b191dee670715ff028caf3aecbc978cdfee6f94abbdd6b"
+    },
+    {
+      "corpus": "logs",
+      "decode_seconds": {
+        "direct_nce": 0.002112,
+        "grammar_plus_nce": 0.009716,
+        "pattern_plus_nce": 0.005813
+      },
+      "direct_nce_bytes": 2325,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.018044,
+        "grammar_nested_nce": 0.003612,
+        "grammar_transform": 0.0649,
+        "pattern_nested_nce": 0.005946,
+        "pattern_transform": 0.013164
+      },
+      "grammar_drawing_candidate_bytes": 2662,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 3592,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 110,
+        "constant_slots_literalized": 493,
+        "eligible": true,
+        "encoded_bytes": 37604,
+        "layout": "columnar",
+        "painted_lines": 366,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 9,
+        "residual_value_bytes": 6610,
+        "saved_bytes": 27932,
+        "saved_percent": 42.6208,
+        "template_count": 110,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": -1267,
+      "process_peak_rss_bytes": 29212672,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "a002c0c4252cba0ed1b191dee670715ff028caf3aecbc978cdfee6f94abbdd6b"
+    },
+    {
+      "corpus": "multilingual",
+      "decode_seconds": {
+        "direct_nce": 0.001608,
+        "grammar_plus_nce": 0.00321,
+        "pattern_plus_nce": 0.000791
+      },
+      "direct_nce_bytes": 986,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.020791,
+        "grammar_nested_nce": 0.00097,
+        "grammar_transform": 0.068158,
+        "pattern_nested_nce": 0.000549,
+        "pattern_transform": 0.005151
+      },
+      "grammar_drawing_candidate_bytes": 622,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 609,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 5,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 2179,
+        "layout": "interleaved",
+        "painted_lines": 799,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 0,
+        "residual_value_bytes": 0,
+        "saved_bytes": 63357,
+        "saved_percent": 96.6751,
+        "template_count": 5,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 377,
+      "process_peak_rss_bytes": 28368896,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "06dd9ef206f6b6c592633a151b5c7a10150bfb789a66b66f44dea0d84f82e8b4"
+    },
+    {
+      "corpus": "multilingual",
+      "decode_seconds": {
+        "direct_nce": 0.001899,
+        "grammar_plus_nce": 0.003053,
+        "pattern_plus_nce": 0.001357
+      },
+      "direct_nce_bytes": 986,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.02124,
+        "grammar_nested_nce": 0.000925,
+        "grammar_transform": 0.067043,
+        "pattern_nested_nce": 0.000484,
+        "pattern_transform": 0.005031
+      },
+      "grammar_drawing_candidate_bytes": 622,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 609,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 5,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 2179,
+        "layout": "columnar",
+        "painted_lines": 799,
+        "profile": "fast",
+        "profile_id": 1,
+        "raw_bytes": 65536,
+        "residual_lines": 0,
+        "residual_value_bytes": 0,
+        "saved_bytes": 63357,
+        "saved_percent": 96.6751,
+        "template_count": 5,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 377,
+      "process_peak_rss_bytes": 28663808,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "06dd9ef206f6b6c592633a151b5c7a10150bfb789a66b66f44dea0d84f82e8b4"
+    },
+    {
+      "corpus": "multilingual",
+      "decode_seconds": {
+        "direct_nce": 0.00169,
+        "grammar_plus_nce": 0.003218,
+        "pattern_plus_nce": 0.000802
+      },
+      "direct_nce_bytes": 986,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.019847,
+        "grammar_nested_nce": 0.001019,
+        "grammar_transform": 0.067894,
+        "pattern_nested_nce": 0.000638,
+        "pattern_transform": 0.006088
+      },
+      "grammar_drawing_candidate_bytes": 622,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 609,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 5,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 2179,
+        "layout": "interleaved",
+        "painted_lines": 799,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 0,
+        "residual_value_bytes": 0,
+        "saved_bytes": 63357,
+        "saved_percent": 96.6751,
+        "template_count": 5,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 377,
+      "process_peak_rss_bytes": 28602368,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "06dd9ef206f6b6c592633a151b5c7a10150bfb789a66b66f44dea0d84f82e8b4"
+    },
+    {
+      "corpus": "multilingual",
+      "decode_seconds": {
+        "direct_nce": 0.002015,
+        "grammar_plus_nce": 0.003305,
+        "pattern_plus_nce": 0.001361
+      },
+      "direct_nce_bytes": 986,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.020678,
+        "grammar_nested_nce": 0.000957,
+        "grammar_transform": 0.06898,
+        "pattern_nested_nce": 0.00051,
+        "pattern_transform": 0.005964
+      },
+      "grammar_drawing_candidate_bytes": 622,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 609,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 5,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 2179,
+        "layout": "columnar",
+        "painted_lines": 799,
+        "profile": "balanced",
+        "profile_id": 2,
+        "raw_bytes": 65536,
+        "residual_lines": 0,
+        "residual_value_bytes": 0,
+        "saved_bytes": 63357,
+        "saved_percent": 96.6751,
+        "template_count": 5,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 377,
+      "process_peak_rss_bytes": 28667904,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "06dd9ef206f6b6c592633a151b5c7a10150bfb789a66b66f44dea0d84f82e8b4"
+    },
+    {
+      "corpus": "multilingual",
+      "decode_seconds": {
+        "direct_nce": 0.001609,
+        "grammar_plus_nce": 0.003118,
+        "pattern_plus_nce": 0.000734
+      },
+      "direct_nce_bytes": 986,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.019798,
+        "grammar_nested_nce": 0.000934,
+        "grammar_transform": 0.068608,
+        "pattern_nested_nce": 0.000489,
+        "pattern_transform": 0.007425
+      },
+      "grammar_drawing_candidate_bytes": 622,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": 609,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-v1",
+        "candidate_shapes_considered": 5,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 2179,
+        "layout": "interleaved",
+        "painted_lines": 799,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 0,
+        "residual_value_bytes": 0,
+        "saved_bytes": 63357,
+        "saved_percent": 96.6751,
+        "template_count": 5,
+        "wire_version": 1
+      },
+      "pattern_saved_vs_direct_bytes": 377,
+      "process_peak_rss_bytes": 28573696,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "06dd9ef206f6b6c592633a151b5c7a10150bfb789a66b66f44dea0d84f82e8b4"
+    },
+    {
+      "corpus": "multilingual",
+      "decode_seconds": {
+        "direct_nce": 0.001739,
+        "grammar_plus_nce": 0.003259,
+        "pattern_plus_nce": 0.001382
+      },
+      "direct_nce_bytes": 986,
+      "direct_nce_codec": "NCB1",
+      "encode_seconds": {
+        "direct_nce": 0.019999,
+        "grammar_nested_nce": 0.000851,
+        "grammar_transform": 0.067957,
+        "pattern_nested_nce": 0.000493,
+        "pattern_transform": 0.007168
+      },
+      "grammar_drawing_candidate_bytes": 622,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": 609,
+      "pattern_report": {
+        "algorithm": "DPT1-template-residual-columnar-v2",
+        "candidate_shapes_considered": 5,
+        "constant_slots_literalized": 0,
+        "eligible": true,
+        "encoded_bytes": 2179,
+        "layout": "columnar",
+        "painted_lines": 799,
+        "profile": "master",
+        "profile_id": 3,
+        "raw_bytes": 65536,
+        "residual_lines": 0,
+        "residual_value_bytes": 0,
+        "saved_bytes": 63357,
+        "saved_percent": 96.6751,
+        "template_count": 5,
+        "wire_version": 2
+      },
+      "pattern_saved_vs_direct_bytes": 377,
+      "process_peak_rss_bytes": 28680192,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "Pattern+NCE",
+      "source_sha256": "06dd9ef206f6b6c592633a151b5c7a10150bfb789a66b66f44dea0d84f82e8b4"
+    },
+    {
+      "corpus": "random",
+      "decode_seconds": {
+        "direct_nce": 0.000001,
+        "grammar_plus_nce": 0,
+        "pattern_plus_nce": 0
+      },
+      "direct_nce_bytes": 65536,
+      "direct_nce_codec": "RAW",
+      "encode_seconds": {
+        "direct_nce": 0.009914,
+        "grammar_nested_nce": 0,
+        "grammar_transform": 0.000028,
+        "pattern_nested_nce": 0,
+        "pattern_transform": 0.000004
+      },
+      "grammar_drawing_candidate_bytes": null,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": null,
+      "pattern_report": {
+        "eligible": false,
+        "profile": "fast",
+        "reason": "input is not valid UTF-8"
+      },
+      "pattern_saved_vs_direct_bytes": 0,
+      "process_peak_rss_bytes": 28008448,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "02e35a42f8114e0250a8d800be16e0d487f345a3be22a506438ed7ec5bcfd271"
+    },
+    {
+      "corpus": "random",
+      "decode_seconds": {
+        "direct_nce": 0.000001,
+        "grammar_plus_nce": 0,
+        "pattern_plus_nce": 0
+      },
+      "direct_nce_bytes": 65536,
+      "direct_nce_codec": "RAW",
+      "encode_seconds": {
+        "direct_nce": 0.007187,
+        "grammar_nested_nce": 0,
+        "grammar_transform": 0.000013,
+        "pattern_nested_nce": 0,
+        "pattern_transform": 0.000004
+      },
+      "grammar_drawing_candidate_bytes": null,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": null,
+      "pattern_report": {
+        "eligible": false,
+        "profile": "fast",
+        "reason": "input is not valid UTF-8"
+      },
+      "pattern_saved_vs_direct_bytes": 0,
+      "process_peak_rss_bytes": 28049408,
+      "profile": "fast",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "02e35a42f8114e0250a8d800be16e0d487f345a3be22a506438ed7ec5bcfd271"
+    },
+    {
+      "corpus": "random",
+      "decode_seconds": {
+        "direct_nce": 0.000001,
+        "grammar_plus_nce": 0,
+        "pattern_plus_nce": 0
+      },
+      "direct_nce_bytes": 65536,
+      "direct_nce_codec": "RAW",
+      "encode_seconds": {
+        "direct_nce": 0.006979,
+        "grammar_nested_nce": 0,
+        "grammar_transform": 0.000011,
+        "pattern_nested_nce": 0,
+        "pattern_transform": 0.000004
+      },
+      "grammar_drawing_candidate_bytes": null,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": null,
+      "pattern_report": {
+        "eligible": false,
+        "profile": "balanced",
+        "reason": "input is not valid UTF-8"
+      },
+      "pattern_saved_vs_direct_bytes": 0,
+      "process_peak_rss_bytes": 28024832,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "02e35a42f8114e0250a8d800be16e0d487f345a3be22a506438ed7ec5bcfd271"
+    },
+    {
+      "corpus": "random",
+      "decode_seconds": {
+        "direct_nce": 0.000001,
+        "grammar_plus_nce": 0,
+        "pattern_plus_nce": 0
+      },
+      "direct_nce_bytes": 65536,
+      "direct_nce_codec": "RAW",
+      "encode_seconds": {
+        "direct_nce": 0.007142,
+        "grammar_nested_nce": 0,
+        "grammar_transform": 0.000012,
+        "pattern_nested_nce": 0,
+        "pattern_transform": 0.000004
+      },
+      "grammar_drawing_candidate_bytes": null,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": null,
+      "pattern_report": {
+        "eligible": false,
+        "profile": "balanced",
+        "reason": "input is not valid UTF-8"
+      },
+      "pattern_saved_vs_direct_bytes": 0,
+      "process_peak_rss_bytes": 27983872,
+      "profile": "balanced",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "02e35a42f8114e0250a8d800be16e0d487f345a3be22a506438ed7ec5bcfd271"
+    },
+    {
+      "corpus": "random",
+      "decode_seconds": {
+        "direct_nce": 0.000001,
+        "grammar_plus_nce": 0,
+        "pattern_plus_nce": 0
+      },
+      "direct_nce_bytes": 65536,
+      "direct_nce_codec": "RAW",
+      "encode_seconds": {
+        "direct_nce": 0.007267,
+        "grammar_nested_nce": 0,
+        "grammar_transform": 0.000014,
+        "pattern_nested_nce": 0,
+        "pattern_transform": 0.000005
+      },
+      "grammar_drawing_candidate_bytes": null,
+      "layout": "interleaved",
+      "pattern_drawing_candidate_bytes": null,
+      "pattern_report": {
+        "eligible": false,
+        "profile": "master",
+        "reason": "input is not valid UTF-8"
+      },
+      "pattern_saved_vs_direct_bytes": 0,
+      "process_peak_rss_bytes": 28016640,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "02e35a42f8114e0250a8d800be16e0d487f345a3be22a506438ed7ec5bcfd271"
+    },
+    {
+      "corpus": "random",
+      "decode_seconds": {
+        "direct_nce": 0.000001,
+        "grammar_plus_nce": 0,
+        "pattern_plus_nce": 0
+      },
+      "direct_nce_bytes": 65536,
+      "direct_nce_codec": "RAW",
+      "encode_seconds": {
+        "direct_nce": 0.007311,
+        "grammar_nested_nce": 0,
+        "grammar_transform": 0.000013,
+        "pattern_nested_nce": 0,
+        "pattern_transform": 0.000004
+      },
+      "grammar_drawing_candidate_bytes": null,
+      "layout": "columnar",
+      "pattern_drawing_candidate_bytes": null,
+      "pattern_report": {
+        "eligible": false,
+        "profile": "master",
+        "reason": "input is not valid UTF-8"
+      },
+      "pattern_saved_vs_direct_bytes": 0,
+      "process_peak_rss_bytes": 28012544,
+      "profile": "master",
+      "raw_bytes": 65536,
+      "roundtrip_exact": true,
+      "selected_route": "NCE",
+      "source_sha256": "02e35a42f8114e0250a8d800be16e0d487f345a3be22a506438ed7ec5bcfd271"
+    }
+  ],
+  "warning": "Generated deterministic corpora are diagnostic fixtures; exact round-trip is required and compression gains are workload-specific."
+}
