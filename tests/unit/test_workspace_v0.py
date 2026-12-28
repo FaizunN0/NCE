@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import Mock, patch
 
 from nce.experiments.workspace_cli_v0 import main as workspace_cli_main
 from nce.experiments.workspace_v0 import (
@@ -16,6 +17,8 @@ from nce.experiments.workspace_v0 import (
     _validate_manifest,
     MAGIC,
     VERSION,
+    MAX_MANIFEST_BYTES,
+    MANIFEST_OBJECT_ID,
     pack,
 )
 
@@ -149,6 +152,22 @@ class WorkspaceV0Tests(unittest.TestCase):
             with self.subTest(path=path):
                 with self.assertRaises(WorkspaceError):
                     _safe_relative_path(path)
+
+    def test_manifest_size_is_rejected_before_object_payload_read(self):
+        fake_reader = Mock()
+        fake_reader.list_objects.return_value = [{
+            "object_id": MANIFEST_OBJECT_ID,
+            "name": "NCE_WORKSPACE_MANIFEST_V0",
+            "size": MAX_MANIFEST_BYTES + 1,
+            "chunks": 1,
+            "sha256": "0" * 64,
+            "metadata": {},
+        }]
+        with patch("nce.experiments.workspace_v0.NCEReader", return_value=fake_reader):
+            with self.assertRaises(WorkspaceError):
+                WorkspaceReader("does-not-need-to-exist.nce")
+        fake_reader.read_object.assert_not_called()
+        fake_reader.close.assert_called_once()
 
     def test_reader_close_is_idempotent_and_blocks_further_reads(self):
         with tempfile.TemporaryDirectory() as temporary:
