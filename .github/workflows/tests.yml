@@ -118,6 +118,12 @@ jobs:
           python -B -m unittest tests.unit.test_lzhf_search_v14 -v
           python -B benchmarks/suites/benchmark_hybrid_lzhf_search_v1.py --size 262144 --depths 64,128,256,512,1024 --output /tmp/nce-lzhf-search-depth-v1.json
           python -B -c "import json; d=json.load(open('/tmp/nce-lzhf-search-depth-v1.json', encoding='utf-8')); assert len(d['results']) == 35; assert all(r['roundtrip_exact'] for r in d['results']); assert any(r['depth'] == 128 for r in d['results'])"
+      - name: Test experimental native LZSS chain-search profiles
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B -m unittest tests.unit.test_lzss_chain_v15 -v
+          python -B benchmarks/suites/benchmark_lzss_chain_v15.py --size 65536 --depths 1,2,4,8,16,32,64 --output /tmp/nce-lzss-chain-v15.json
+          python -B -c "import json; d=json.load(open('/tmp/nce-lzss-chain-v15.json', encoding='utf-8')); assert len(d['results']) == 49; assert len(d['summary_by_depth']) == 7; assert all(r['roundtrip_exact'] for r in d['results'])"
       - name: Sweep actual hybrid codec winners across data types
         if: matrix.python-version == '3.11'
         run: |
