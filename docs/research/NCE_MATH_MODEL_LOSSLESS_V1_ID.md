@@ -16,10 +16,11 @@ Modul nce/experiments/math_model_v1.py menghitung:
 
 - Entropi nol-orde H0 per byte, dari frekuensi 256 nilai byte;
 - entropi kondisional orde satu H1, dari pasangan byte berurutan;
+- estimasi sederhana biaya penyimpanan tabel frekuensi H0 dan tabel transisi H1.
 - jumlah pasangan byte unik, jumlah run, dan panjang run maksimum;
 - rasio pengulangan run dan profil kasar karakteristik blok.
 
-Perkiraan ideal H0 dan H1 tidak sama dengan ukuran hasil kompresi. Model, tabel, header, framing, konteks yang belum teramati, dan biaya CPU/RAM tetap harus dibayar. Statistik ini hanya membantu memahami sumber dan menyusun eksperimen yang lebih terarah.
+Perkiraan entropy-only H0 dan H1 tidak sama dengan ukuran hasil kompresi. Model, tabel, header, framing, konteks yang belum teramati, dan biaya CPU/RAM tetap harus dibayar. Karena itu laporan juga menyediakan estimasi tabel frekuensi eksplisit yang sederhana. Estimasi tabel ini bukan format coding final, tetapi mencegah angka seperti H1 = 0 bit/byte disalahartikan sebagai output satu byte. Statistik ini hanya membantu memahami sumber dan menyusun eksperimen yang lebih terarah.
 
 Benchmark:
 
