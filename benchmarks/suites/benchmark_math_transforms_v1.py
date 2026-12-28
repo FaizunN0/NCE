@@ -8,6 +8,7 @@ The archive writer and .nce format are not changed by this benchmark.
 from __future__ import annotations
 
 import argparse
+import gc
 import hashlib
 import json
 import random
@@ -34,7 +35,7 @@ from benchmarks.suites.benchmark_drawing_v1 import _decode_best
 from nce_engine_v13 import _compress_chunk_worker
 
 
-def _make_transform_specs(timings: dict, transform_data: dict, *, context_sweep: bool = False) -> list[TransformSpec]:
+def _make_transform_specs(timings: dict, *, context_sweep: bool = False) -> list[TransformSpec]:
     def delta(order: int):
         name = f"Delta{order}"
 
@@ -42,7 +43,6 @@ def _make_transform_specs(timings: dict, transform_data: dict, *, context_sweep:
             started = time.perf_counter_ns()
             result = math_delta_v1.encode(raw, order=order)
             timings[name] = time.perf_counter_ns() - started
-            transform_data[name] = result
             return result
 
         def decode(data: bytes, size: int):
@@ -54,8 +54,6 @@ def _make_transform_specs(timings: dict, transform_data: dict, *, context_sweep:
         started = time.perf_counter_ns()
         result, report = drawing_v1.encode_adaptive(raw)
         timings["Drawing"] = time.perf_counter_ns() - started
-        transform_data["Drawing"] = result
-        transform_data["Drawing_report"] = report
         return result
 
     def drawing_decode(data: bytes, size: int):
@@ -70,7 +68,6 @@ def _make_transform_specs(timings: dict, transform_data: dict, *, context_sweep:
                 raw, order=order, min_seen=min_seen, confidence_pct=confidence_pct
             )
             timings[label] = time.perf_counter_ns() - started
-            transform_data[label] = result
             return result
 
         def decode(data: bytes, size: int):
@@ -110,43 +107,50 @@ def _make_transform_specs(timings: dict, transform_data: dict, *, context_sweep:
 
 
 def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = False) -> dict:
+    """Benchmark transforms without retaining every chunk or decoded file copy.
+
+    Selection evaluates candidates sequentially. The verification pass then
+    re-encodes and decodes one candidate at a time, so peak memory is not
+    inflated by a list of all transformed buffers and encoded payloads.
+    """
     strategy_payload_bytes = Counter()
     strategy_wins = Counter()
     strategy_encode_ns = Counter()
     strategy_decode_ns = Counter()
+    candidate_codec_counts: dict[str, Counter] = {}
+    selected_codec_counts = Counter()
     cost_rows = []
     math_rows = []
     selected_strategy_counts = Counter()
     baseline_total = 0
     selected_total = 0
     max_python_peak = 0
-    chunks = [raw[index:index + chunk_size] for index in range(0, len(raw), chunk_size)] or [b""]
-    restored_whole = bytearray()
+    restored_digest = hashlib.sha256()
+    restored_bytes = 0
+    chunk_count = 0
+    gc_collected_objects = 0
+    gc_manual_collections = 0
+    gc_start_stats = gc.get_stats()
+    gc_thresholds = gc.get_threshold()
 
-    for chunk_index, block in enumerate(chunks):
+    offsets = range(0, len(raw), chunk_size) if raw else (0,)
+    for chunk_index, offset in enumerate(offsets):
+        block = raw[offset:offset + chunk_size]
+        chunk_count += 1
         transform_timings: dict[str, int] = {}
-        transform_data: dict[str, bytes | None] = {}
-        inner_codec: dict[tuple[bytes, int], int] = {}
-        inner_timing: dict[str, int] = {}
+        first_pass: dict[str, dict[str, int]] = {}
         active_name = "NCE"
-        encode_records: dict[str, dict] = {}
-
-        specs = _make_transform_specs(transform_timings, transform_data, context_sweep=context_sweep)
+        specs = _make_transform_specs(transform_timings, context_sweep=context_sweep)
 
         def nce_encode(data: bytes) -> bytes:
             started = time.perf_counter_ns()
             payload, codec_id, _ = _compress_chunk_worker(data, "native")
             elapsed = time.perf_counter_ns() - started
-            inner_codec[(payload, len(data))] = codec_id
-            if active_name == "NCE":
-                encode_records[active_name] = {
-                    "payload": payload, "input_size": len(data), "encode_ns": elapsed,
-                }
-            else:
-                encode_records[active_name] = {
-                    "payload": payload, "input_size": len(data), "encode_ns": elapsed,
-                }
-                inner_timing[active_name] = elapsed
+            first_pass[active_name] = {
+                "payload_bytes": len(payload),
+                "codec_id": codec_id,
+                "encode_ns": elapsed,
+            }
             return payload
 
         def bind_active(spec: TransformSpec) -> TransformSpec:
@@ -164,48 +168,66 @@ def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = Fa
         specs = [bind_active(spec) for spec in specs]
 
         tracemalloc.start()
-        tracemalloc.reset_peak()
-        selection = select_chunk(block, nce_encode, specs)
-        _, peak = tracemalloc.get_traced_memory()
-        tracemalloc.stop()
+        try:
+            tracemalloc.reset_peak()
+            selection = select_chunk(block, nce_encode, specs)
+            _, peak = tracemalloc.get_traced_memory()
+        finally:
+            tracemalloc.stop()
         max_python_peak = max(max_python_peak, peak)
-
-        def nce_decode(payload: bytes, expected_size: int) -> bytes:
-            codec_id = inner_codec.get((payload, expected_size))
-            if codec_id is None:
-                raise SystemExit("benchmark is missing an inner NCE codec ID")
-            return _decode_best(payload, codec_id, expected_size)
-
+        first_transform_timings = dict(transform_timings)
+        spec_by_name = {spec.name: spec for spec in specs}
         decoder_map = {spec.name: spec.decode for spec in specs}
         candidate_costs: list[CandidateCost] = []
-        candidate_outputs = []
+        selected_codec_id: int | None = None
+        selected_payload_check: bytes | None = None
 
         for row in selection.candidates:
             if row.payload_bytes is None:
                 continue
-            record = encode_records.get(row.name)
-            if record is None:
-                raise SystemExit(f"missing encoded candidate record: {row.name}")
+
+            # Rebuild only this candidate for validation, then release it before
+            # moving to the next one. This avoids retaining all nested payloads.
             if row.name == "NCE":
-                decode_started = time.perf_counter_ns()
-                restored = nce_decode(record["payload"], len(block))
-                decode_elapsed = time.perf_counter_ns() - decode_started
-                encode_elapsed = record["encode_ns"]
+                payload, codec_id, _ = _compress_chunk_worker(block, "native")
+                transform_encode_ns = 0
+                intermediate_size = len(block)
+                descriptor_bytes = 0
+                encode_elapsed = first_pass["NCE"]["encode_ns"]
             else:
-                transform_bytes = transform_data[row.name]
-                if transform_bytes is None:
-                    raise SystemExit(f"missing transform bytes: {row.name}")
-                decode_started = time.perf_counter_ns()
-                intermediate = nce_decode(record["payload"], len(transform_bytes))
+                spec = spec_by_name.get(row.name)
+                if spec is None:
+                    raise SystemExit(f"missing transform specification: {row.name}")
+                transformed = spec.encode(block)
+                if transformed is None:
+                    raise SystemExit(f"candidate became ineligible during verification: {row.name}")
+                if len(transformed) != row.transform_bytes:
+                    raise SystemExit(f"candidate transform size changed during verification: {row.name}")
+                intermediate_size = len(transformed)
+                payload, codec_id, _ = _compress_chunk_worker(transformed, "native")
+                transform_encode_ns = first_transform_timings[row.name]
+                descriptor_bytes = row.descriptor_bytes
+                encode_elapsed = transform_encode_ns + first_pass[row.name]["encode_ns"]
+
+            if len(payload) + descriptor_bytes != row.payload_bytes:
+                raise SystemExit(f"candidate payload size changed during verification: {row.name}")
+
+            decode_started = time.perf_counter_ns()
+            intermediate = _decode_best(payload, codec_id, intermediate_size)
+            if row.name == "NCE":
+                restored = intermediate
+            else:
                 restored = decoder_map[row.name](intermediate, len(block))
-                decode_elapsed = time.perf_counter_ns() - decode_started
-                encode_elapsed = transform_timings[row.name] + record["encode_ns"]
+            decode_elapsed = time.perf_counter_ns() - decode_started
 
             if restored != block:
                 raise SystemExit(f"candidate failed exact round-trip: {name}/{row.name}")
+
             strategy_payload_bytes[row.name] += row.payload_bytes
             strategy_encode_ns[row.name] += encode_elapsed
             strategy_decode_ns[row.name] += decode_elapsed
+            codec_counts = candidate_codec_counts.setdefault(row.name, Counter())
+            codec_counts[str(codec_id)] += 1
             candidate_costs.append(CandidateCost(
                 name=row.name,
                 payload_bytes=row.payload_bytes,
@@ -213,26 +235,45 @@ def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = Fa
                 decode_ns=decode_elapsed,
                 peak_memory_bytes=peak,
                 exact_roundtrip=True,
-                complexity_rank=0 if row.name == "NCE" else next(
-                    spec.complexity_rank for spec in specs if spec.name == row.name
-                ),
+                complexity_rank=0 if row.name == "NCE" else spec_by_name[row.name].complexity_rank,
             ))
-            candidate_outputs.append(row.name)
 
-        selected = decode_selected(selection, nce_decode, decoder_map)
+            if row.name == selection.strategy:
+                selected_codec_id = codec_id
+                selected_payload_check = payload
+
+            # Ensure the only live verification buffers are for this candidate.
+            del payload, intermediate, restored
+            if row.name != "NCE":
+                del transformed
+
+        if selected_codec_id is None or selected_payload_check is None:
+            raise SystemExit("selected Hybrid candidate was not reconstructed")
+
+        if selection.payload != selected_payload_check:
+            raise SystemExit("selector payload differs from re-created selected candidate")
+
+        def selected_nce_decode(payload: bytes, expected_size: int) -> bytes:
+            if payload != selected_payload_check:
+                raise SystemExit("unexpected payload requested by selected decoder")
+            return _decode_best(payload, selected_codec_id, expected_size)
+
+        selected = decode_selected(selection, selected_nce_decode, decoder_map)
         if selected != block:
             raise SystemExit(f"selected candidate failed exact round-trip: {name}")
-        restored_whole.extend(selected)
+        restored_digest.update(selected)
+        restored_bytes += len(selected)
+        del selected
 
         baseline_row = next(row for row in selection.candidates if row.name == "NCE")
         baseline_total += baseline_row.payload_bytes or 0
         selected_total += selection.selected_payload_bytes
         selected_strategy_counts[selection.strategy] += 1
         strategy_wins[selection.strategy] += 1
+        selected_codec_counts[str(selected_codec_id)] += 1
         for row in selection.candidates:
-            if row.selected:
-                if row.name != selection.strategy:
-                    raise SystemExit("candidate selected flag disagrees with chosen strategy")
+            if row.selected and row.name != selection.strategy:
+                raise SystemExit("candidate selected flag disagrees with chosen strategy")
 
         frontier = pareto_frontier(candidate_costs)
         mathematical_choice = choose_candidate(candidate_costs)
@@ -242,6 +283,7 @@ def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = Fa
             "mathematical_choice": mathematical_choice.name,
             "size_selector_choice": selection.strategy,
             "choice_matches": mathematical_choice.name == selection.strategy,
+            "selected_inner_codec_id": selected_codec_id,
             "candidates": [{
                 "name": item.name,
                 "payload_bytes": item.payload_bytes,
@@ -252,15 +294,35 @@ def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = Fa
         })
         math_rows.append({"chunk_index": chunk_index, **analyze_bytes(block)})
 
-    if bytes(restored_whole) != raw:
-        raise SystemExit(f"file-level round-trip mismatch: {name}")
+        # Python's refcounting releases non-cyclic byte buffers when their
+        # references disappear. Only run an explicit generation-0 collection
+        # at chunk boundaries when the GC threshold indicates cyclic pressure.
+        if gc.get_count()[0] >= gc_thresholds[0]:
+            gc_collected_objects += gc.collect(0)
+            gc_manual_collections += 1
+        del block, selection, specs, spec_by_name, decoder_map, candidate_costs
+        del first_pass, transform_timings, first_transform_timings, candidate_costs
+
+    if restored_bytes != len(raw) or restored_digest.digest() != hashlib.sha256(raw).digest():
+        raise SystemExit(f"file-level round-trip digest mismatch: {name}")
+
+    gc_end_stats = gc.get_stats()
+    gc_generation_stats = [
+        {
+            "generation": generation,
+            "collections": gc_end_stats[generation]["collections"] - gc_start_stats[generation]["collections"],
+            "collected": gc_end_stats[generation]["collected"] - gc_start_stats[generation]["collected"],
+            "uncollectable": gc_end_stats[generation]["uncollectable"] - gc_start_stats[generation]["uncollectable"],
+        }
+        for generation in range(min(len(gc_start_stats), len(gc_end_stats)))
+    ]
 
     return {
         "corpus": name,
         "source_sha256": hashlib.sha256(raw).hexdigest(),
         "raw_bytes": len(raw),
         "chunk_size": chunk_size,
-        "chunks": len(chunks),
+        "chunks": chunk_count,
         "baseline_nce_payload_bytes": baseline_total,
         "selected_payload_bytes": selected_total,
         "extra_saved_bytes_vs_direct_nce": baseline_total - selected_total,
@@ -271,7 +333,19 @@ def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = Fa
         "candidate_payload_bytes_sums": dict(sorted(strategy_payload_bytes.items())),
         "candidate_encode_ns_sums": dict(sorted(strategy_encode_ns.items())),
         "candidate_decode_ns_sums": dict(sorted(strategy_decode_ns.items())),
+        "candidate_inner_codec_counts": {
+            name: dict(sorted(counts.items())) for name, counts in sorted(candidate_codec_counts.items())
+        },
+        "selected_inner_codec_counts": dict(sorted(selected_codec_counts.items())),
         "max_python_tracemalloc_peak_per_chunk": max_python_peak,
+        "gc": {
+            "enabled": gc.isenabled(),
+            "thresholds": list(gc_thresholds),
+            "manual_generation0_collections": gc_manual_collections,
+            "manual_collected_objects": gc_collected_objects,
+            "generation_stats_delta": gc_generation_stats,
+            "policy": "No forced full collection per chunk; generation-0 collection only when the threshold is reached after candidate buffers have been released.",
+        },
         "cost_model_by_chunk": cost_rows,
         "math_profile_by_chunk": math_rows,
         "all_candidates_exact_roundtrip": True,
