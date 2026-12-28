@@ -59,10 +59,12 @@ Jalankan dari root repository:
     python -B -m unittest tests.unit.test_multi_transform_selector_v1 -v
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --self-test --chunk-sizes 4096,16384
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --include-generated --chunk-sizes 65536,262144,1048576
+    python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --large-self-test --chunk-sizes 65536,262144
 
 ## 5. Batasan dan langkah lanjut
 
 - Belum ada bukti bahwa Delta lebih baik untuk korpus natural umum.
+- Stress CI 256 KiB menguji empat fixture terkontrol pada chunk 64 KiB dan 256 KiB; ini masih jauh dari uji file puluhan GB.
 - Korpus bahasa nyata dan data multibahasa perlu ditambah dengan provenance yang jelas.
 - Selector masih eksperimen per chunk; belum menyimpan transform ID dalam arsip.
 - Benchmark RAM penuh dan pengukuran multi-run masih diperlukan.
