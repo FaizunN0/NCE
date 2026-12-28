@@ -14,6 +14,10 @@ import random
 import sys
 import time
 import tracemalloc
+try:
+    import resource
+except ImportError:  # Windows
+    resource = None
 from collections import Counter
 from pathlib import Path
 
@@ -274,7 +278,131 @@ def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = Fa
     }
 
 
-def _corpora(root: Path, include_generated: bool, generated_only: bool, self_test: bool, large_self_test: bool):
+def _structured_text_corpora() -> list[tuple[str, bytes]]:
+    """Deterministic, authored text shapes; generated data is not an external natural corpus."""
+    rows: list[tuple[str, bytes]] = []
+
+    subjects = ("siswa", "guru", "petugas perpustakaan", "panitia kelas", "warga sekolah")
+    activities = ("membaca laporan", "menata dokumen", "mencatat hasil diskusi", "menyiapkan kegiatan", "memeriksa data")
+    places = ("ruang kelas", "perpustakaan", "halaman sekolah", "laboratorium", "ruang pertemuan")
+    outcomes = ("lebih mudah diperiksa", "dapat dibagikan kembali", "tersimpan secara teratur", "bisa dibandingkan", "tetap utuh")
+    indonesian = []
+    for i in range(320):
+        who = subjects[i % len(subjects)]
+        what = activities[(i * 3 + 1) % len(activities)]
+        where = places[(i * 7 + 2) % len(places)]
+        outcome = outcomes[(i * 11 + 3) % len(outcomes)]
+        indonesian.append(
+            f"Pada kegiatan ke-{i + 1}, {who} bertugas untuk {what} di {where}. "
+            f"Catatan diperiksa bersama agar hasilnya {outcome}. "
+            f"Nomor dokumen: {1000 + i}; status: {'selesai' if i % 4 else 'perlu tinjauan'}.\n"
+        )
+    rows.append(("structured_id_indonesian_prose", "".join(indonesian).encode("utf-8")))
+
+    english = []
+    for i in range(260):
+        english.append(
+            f"Record {i + 1}: the research team reviewed a document from section {(i % 13) + 1}. "
+            f"The observation was checked against the previous entry, and the result was stored "
+            f"with reference ID R-{(i * 17) % 997:04d}. The note remains available for later review.\n"
+        )
+    rows.append(("structured_en_prose", "".join(english).encode("utf-8")))
+
+    jsonl = []
+    for i in range(240):
+        item = {
+            "id": i + 1,
+            "name": f"Dokumen-{i + 1:04d}",
+            "category": ("laporan", "catatan", "arsip", "ringkasan")[i % 4],
+            "owner": subjects[(i * 3) % len(subjects)],
+            "status": ("baru", "ditinjau", "selesai")[i % 3],
+            "tags": ["nce", "lossless", f"kelompok-{i % 9}"],
+            "score": round(((i * 37) % 1000) / 1000, 3),
+            "active": i % 7 != 0,
+        }
+        jsonl.append(json.dumps(item, ensure_ascii=False, separators=(",", ":")))
+    rows.append(("structured_jsonl_records", ("\n".join(jsonl) + "\n").encode("utf-8")))
+
+    csv_rows = ["id,tanggal,kategori,pemilik,status,keterangan"]
+    for i in range(300):
+        csv_rows.append(
+            f"{i + 1},2026-{(i % 12) + 1:02d}-{(i % 27) + 1:02d},"
+            f"{('laporan','catatan','arsip')[i % 3]},{subjects[i % len(subjects)]},"
+            f"{('baru','ditinjau','selesai')[i % 3]},"
+            f"pemeriksaan berkas nomor {i + 1} selesai"
+        )
+    rows.append(("structured_csv_table", ("\n".join(csv_rows) + "\n").encode("utf-8")))
+
+    source_lines = ['"""Generated Python source corpus for compression testing."""', ""]
+    for i in range(120):
+        source_lines.extend([
+            f"def process_record_{i:03d}(record: dict) -> dict:",
+            f'    """Validate record group {i % 11} and preserve its original values."""',
+            '    result = dict(record)',
+            f'    result["group"] = {i % 11}',
+            f'    result["reference"] = "NCE-{i:04d}"',
+            '    result["valid"] = bool(result.get("name"))',
+            '    return result',
+            "",
+        ])
+    rows.append(("structured_python_source", ("\n".join(source_lines) + "\n").encode("utf-8")))
+
+    log_rows = []
+    levels = ("INFO", "DEBUG", "WARNING", "INFO", "INFO", "ERROR")
+    components = ("reader", "writer", "selector", "manifest", "decoder")
+    for i in range(420):
+        log_rows.append(
+            f"2026-12-{(i % 28) + 1:02d}T{(i % 24):02d}:{(i * 7) % 60:02d}:{(i * 13) % 60:02d}Z "
+            f"{levels[i % len(levels)]} [{components[(i * 5) % len(components)]}] "
+            f"job={i + 1:05d} chunk={(i * 19) % 2048:04d} "
+            f"status={'ok' if i % 9 else 'retry'} elapsed_ms={(i * 23) % 800} "
+            f"message=integrity check completed for source entry {i + 1}"
+        )
+    rows.append(("structured_log_records", ("\n".join(log_rows) + "\n").encode("utf-8")))
+
+    unicode_lines = []
+    phrases = (
+        "Bahasa Indonesia: pengarsipan data harus tetap utuh.",
+        "日本語の文章と記号を含むテキストです。",
+        "Español: información, compresión y reconstrucción exacta.",
+        "中文文本用于测试多字节 UTF-8 编码。",
+        "Emoji dan simbol: ✓ ★ → λ ∑ café naïve.",
+        "Aksara Jawa: ꦧꦱꦗꦮ",
+    )
+    for i in range(210):
+        unicode_lines.append(f"[{i:04d}] {phrases[i % len(phrases)]} Ref={i * 31:06d}")
+    rows.append(("structured_multilingual_utf8", ("\n".join(unicode_lines) + "\n").encode("utf-8")))
+
+    markdown = []
+    for i in range(100):
+        markdown.extend([
+            f"## Catatan pengujian {i + 1}",
+            "",
+            f"Status: **{'berhasil' if i % 5 else 'perlu pemeriksaan'}**.",
+            "",
+            "| Komponen | Nilai | Keterangan |",
+            "|---|---:|---|",
+            f"| chunk-{i:03d} | {(i * 29) % 4096} | pengukuran deterministik |",
+            "",
+            f"- Input: `data/{i:04d}.txt`",
+            f"- Hash: `sha256:{(i * 2654435761) & 0xFFFFFFFF:08x}`",
+            "- Hasil diverifikasi terhadap byte sumber.",
+            "",
+        ])
+    rows.append(("structured_markdown_notes", ("\n".join(markdown) + "\n").encode("utf-8")))
+    return rows
+
+
+def _process_peak_rss_bytes() -> int | None:
+    """Return process high-water RSS, including native allocations, when available."""
+    if resource is None:
+        return None
+    peak = resource.getrusage(resource.RUSAGE_SELF).ru_maxrss
+    # Linux and most BSDs report KiB; macOS reports bytes.
+    return int(peak if sys.platform == "darwin" else peak * 1024)
+
+
+def _corpora(root: Path, include_generated: bool, generated_only: bool, self_test: bool, large_self_test: bool, structured_text_self_test: bool):
     rows: list[tuple[str, bytes]] = []
     if not generated_only:
         for relative in (
@@ -297,6 +425,8 @@ def _corpora(root: Path, include_generated: bool, generated_only: bool, self_tes
         ).encode("utf-8")))
         rng = random.Random(20261228)
         rows.append(("self_test_deterministic_random", bytes(rng.randrange(256) for _ in range(32768))))
+    if structured_text_self_test:
+        rows.extend(_structured_text_corpora())
     if large_self_test:
         size = 256 * 1024
         rows.append(("large_self_test_arithmetic_sequence", bytes(
@@ -330,6 +460,7 @@ def main() -> int:
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--large-self-test", action="store_true", help="include 256 KiB deterministic test corpora")
     parser.add_argument("--context-sweep", action="store_true", help="test a bounded order-1/order-2 parameter grid")
+    parser.add_argument("--structured-text-self-test", action="store_true", help="include deterministic Indonesian/English/JSONL/CSV/code/log/Unicode/Markdown corpora")
     args = parser.parse_args()
 
     try:
@@ -339,7 +470,7 @@ def main() -> int:
     if not chunk_sizes or any(size <= 0 or size > math_delta_v1.MAX_RAW_BYTES for size in chunk_sizes):
         parser.error(f"chunk sizes must be between 1 and {math_delta_v1.MAX_RAW_BYTES}")
 
-    corpora = _corpora(args.root.resolve(), args.include_generated, args.generated_only, args.self_test, args.large_self_test)
+    corpora = _corpora(args.root.resolve(), args.include_generated, args.generated_only, args.self_test, args.large_self_test, args.structured_text_self_test)
     rows = [
         run_case(name, raw, chunk_size, context_sweep=args.context_sweep)
         for name, raw in corpora
@@ -359,9 +490,11 @@ def main() -> int:
         },
         "base_descriptor_overhead_bytes": 4,
         "parameterized_context_descriptor_overhead_bytes": 8,
-        "memory_note": "tracemalloc is a Python allocation upper bound for the combined candidate search, not process RSS or native allocator usage.",
+        "memory_note": "Per-chunk tracemalloc peak covers Python allocations during combined candidate search. process_peak_rss_bytes includes Python and native allocations but is a whole-process high-water mark across all corpus cases, not per-candidate RSS.",
+        "process_peak_rss_bytes": _process_peak_rss_bytes(),
         "chunk_sizes": chunk_sizes,
         "corpora": len(corpora),
+        "corpus_provenance": "Repository-authored Markdown/source files plus deterministic generated structured-text fixtures; not an independent licensed natural-language benchmark corpus.",
         "cases": len(rows),
         "rows": rows,
         "summary": {
