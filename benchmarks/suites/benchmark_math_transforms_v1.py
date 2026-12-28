@@ -248,6 +248,9 @@ def _corpora(root: Path, include_generated: bool, generated_only: bool, self_tes
         rows.append(("self_test_arithmetic_sequence", bytes(
             (19 + index * 73) & 0xFF for index in range(32768)
         )))
+        rows.append(("self_test_quadratic_sequence", bytes(
+            (3 * index * index + 7 * index + 9) & 0xFF for index in range(32768)
+        )))
         rows.append(("self_test_repeated_text", (
             "kalimat yang sama berulang dengan struktur yang sama. " * 700
         ).encode("utf-8")))
