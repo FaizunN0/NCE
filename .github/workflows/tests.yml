@@ -50,5 +50,5 @@ jobs:
       - name: Benchmark larger math-transform chunks
         if: matrix.python-version == '3.11'
         run: |
-          python -B benchmarks/suites/benchmark_math_transforms_v1.py --large-self-test --chunk-sizes 65536,262144 --output /tmp/nce-math-transforms-large.json
+          python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --large-self-test --chunk-sizes 65536,262144 --output /tmp/nce-math-transforms-large.json
           python -B -c "import json; p='/tmp/nce-math-transforms-large.json'; d=json.load(open(p, encoding='utf-8')); assert d['cases'] == 8; assert d['summary']['exact_roundtrip_cases'] == d['cases']"
