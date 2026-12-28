@@ -23,7 +23,9 @@ jobs:
           python-version: ${{ matrix.python-version }}
       - name: Show compiler
         run: gcc --version
-      - name: Run tests (no PIP dependencies)
+      - name: Restore complete source test suite
+        run: python -B tools/restore_test_suite.py
+      - name: Run full test suite (no PIP dependencies)
         run: python -B -m unittest discover -s tests -v
       - name: Verify both entry points
         run: |

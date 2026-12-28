@@ -22,7 +22,9 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Run test suite
+      - name: Restore complete source test suite
+        run: python -B tools/restore_test_suite.py
+      - name: Run full test suite
         run: python -B -m unittest discover -s tests -v
       - name: Build source and editions
         run: python -B tools/build_editions.py --output dist
@@ -39,7 +41,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           TAG="${GITHUB_REF_NAME#release/}"
-          gh release create "$TAG" dist/*.zip \\
-            --target "$GITHUB_SHA" \\
-            --title "NCE $TAG" \\
-            --generate-notes
+          gh release create "$TAG" dist/*.zip --target "$GITHUB_SHA" --title "NCE $TAG" --generate-notes
