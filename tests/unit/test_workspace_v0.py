@@ -9,6 +9,9 @@ from nce.experiments.workspace_v0 import (
     WorkspaceError,
     WorkspaceReader,
     _safe_relative_path,
+    _validate_manifest,
+    MAGIC,
+    VERSION,
     pack,
 )
 
@@ -108,6 +111,57 @@ class WorkspaceV0Tests(unittest.TestCase):
             with self.subTest(path=path):
                 with self.assertRaises(WorkspaceError):
                     _safe_relative_path(path)
+
+    def test_manifest_rejects_unsupported_version_and_path_collisions(self):
+        base = {
+            "magic": MAGIC,
+            "version": VERSION,
+            "root": {"type": "directory", "name": "root"},
+            "entries": [],
+        }
+        wrong_version = dict(base, version=True)
+        with self.assertRaises(WorkspaceError):
+            _validate_manifest(wrong_version)
+
+        case_collision = dict(base, entries=[
+            {"type": "dir", "path": "Docs"},
+            {"type": "file", "path": "docs/a.txt", "object_id": "1" * 32,
+             "size": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+        ])
+        with self.assertRaises(WorkspaceError):
+            _validate_manifest(case_collision)
+
+        file_parent = dict(base, entries=[
+            {"type": "file", "path": "a", "object_id": "2" * 32,
+             "size": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+            {"type": "file", "path": "a/b", "object_id": "3" * 32,
+             "size": 0, "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"},
+        ])
+        with self.assertRaises(WorkspaceError):
+            _validate_manifest(file_parent)
+
+    def test_rejects_nonportable_windows_path_components(self):
+        for path in ("folder/CON.txt", "folder/aux", "trailing-dot.", "trailing-space ", "bad:name.txt"):
+            with self.subTest(path=path):
+                with self.assertRaises(WorkspaceError):
+                    _safe_relative_path(path)
+
+    def test_reader_close_is_idempotent_and_blocks_further_reads(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "file.txt"
+            source.write_bytes(b"reader close contract")
+            archive = root / "archive.nce"
+            pack(source, archive, chunk_size=4096)
+            reader = WorkspaceReader(archive)
+            reader.close()
+            reader.close()
+            with self.assertRaises(WorkspaceError):
+                reader.list_entries()
+            with self.assertRaises(WorkspaceError):
+                reader.verify()
+            with self.assertRaises(WorkspaceError):
+                reader.unpack(root / "out")
 
     def test_rejects_output_inside_source_directory(self):
         with tempfile.TemporaryDirectory() as temporary:
