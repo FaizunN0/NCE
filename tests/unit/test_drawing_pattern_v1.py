@@ -118,7 +118,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
             for layout, expected_version in (("interleaved", 3), ("columnar", 4)):
                 with self.subTest(profile=profile, layout=layout):
                     payload, report = drawing_pattern_v1.encode_with_report(
-                        raw, profile=profile, layout=layout
+                        raw, profile=profile, layout=layout, categorical_words=True
                     )
                     self.assertIsNotNone(payload, report)
                     self.assertGreater(report["categorical_word_slots"], 0)
@@ -129,13 +129,30 @@ class DrawingPatternV1Tests(unittest.TestCase):
                     )
                     self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
 
+    def test_categorical_words_are_disabled_by_default(self):
+        rows = [
+            f'{{"level":"{("INFO", "WARN")[index % 2]}","sequence":{index}}}\\n'
+            for index in range(50)
+        ]
+        raw = "".join(rows).encode("utf-8")
+        for layout, expected_version in (("interleaved", 1), ("columnar", 2)):
+            with self.subTest(layout=layout):
+                payload, report = drawing_pattern_v1.encode_with_report(
+                    raw, profile="balanced", layout=layout
+                )
+                self.assertIsNotNone(payload)
+                self.assertEqual(report["categorical_words_enabled"], False)
+                self.assertEqual(report["categorical_word_slots"], 0)
+                self.assertEqual(report["wire_version"], expected_version)
+                self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
+
     def test_word_slot_wire_version_is_required(self):
         rows = [
             f'{{"level":"{("INFO", "WARN")[index % 2]}","sequence":{index}}}\n'
             for index in range(50)
         ]
         raw = "".join(rows).encode("utf-8")
-        payload = drawing_pattern_v1.encode(raw, profile="balanced")
+        payload = drawing_pattern_v1.encode(raw, profile="balanced", categorical_words=True)
         self.assertIsNotNone(payload)
         self.assertEqual(payload[4], 3)
         legacy = bytearray(payload)

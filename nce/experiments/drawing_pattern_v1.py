@@ -43,8 +43,8 @@ _ID_RE = re.compile(r"(?i)(?=[a-z0-9_]{6,}\Z)(?=.*[a-z])(?=.*[0-9])[a-z0-9_]+\Z"
 
 _PROFILES = {
     "fast": {"id": 1, "min_occurrences": 3, "max_candidates": 64, "hex": False, "ids": False, "words": False},
-    "balanced": {"id": 2, "min_occurrences": 2, "max_candidates": 256, "hex": True, "ids": False, "words": True},
-    "master": {"id": 3, "min_occurrences": 2, "max_candidates": 4096, "hex": True, "ids": True, "words": True},
+    "balanced": {"id": 2, "min_occurrences": 2, "max_candidates": 256, "hex": True, "ids": False},
+    "master": {"id": 3, "min_occurrences": 2, "max_candidates": 4096, "hex": True, "ids": True},
 }
 _PROFILE_BY_ID = {value["id"]: name for name, value in _PROFILES.items()}
 
@@ -87,7 +87,9 @@ def _varint_size(value: int) -> int:
     return size
 
 
-def _slot_kind(token: bytes, profile: str) -> int | None:
+def _slot_kind(
+    token: bytes, profile: str, *, allow_words: bool = False
+) -> int | None:
     try:
         text = token.decode("utf-8", errors="strict")
     except UnicodeDecodeError:
@@ -99,7 +101,7 @@ def _slot_kind(token: bytes, profile: str) -> int | None:
         return _HEX
     if text.isascii() and settings["ids"] and _ID_RE.fullmatch(text):
         return _ALNUM_ID
-    if settings["words"] and text.isidentifier():
+    if allow_words and text.isidentifier():
         return _WORD
     return None
 
@@ -140,15 +142,19 @@ def _reference_record_size(template_id: int, slots: list[bytes]) -> int:
 
 
 def encode_with_report(
-    raw: bytes, *, profile: str = "balanced", layout: str = "interleaved"
+    raw: bytes, *, profile: str = "balanced", layout: str = "interleaved",
+    categorical_words: bool = False,
 ) -> tuple[bytes | None, dict]:
     """Encode a structured-text sketch plus exact residual values.
 
     Profiles:
       fast: decimal fields and repeated lines, lower search effort.
-      balanced: also recognizes long hexadecimal fields.
+        balanced: also recognizes long hexadecimal fields.
       master: also recognizes mixed alphanumeric identifiers and searches more
               candidate patterns.
+    categorical_words:
+      optional lossless experiment that treats varying identifier-like UTF-8
+      words as residual slots. Disabled by default; use only for A/B tests.
 
     Every variable token is stored verbatim. Lines that do not match a selected
     template are stored verbatim as literal residual records.
@@ -157,6 +163,8 @@ def encode_with_report(
         raise ValueError(f"profile must be one of {tuple(_PROFILES)}")
     if layout not in ("interleaved", "columnar"):
         raise ValueError("layout must be 'interleaved' or 'columnar'")
+    if not isinstance(categorical_words, bool):
+        raise TypeError("categorical_words must be bool")
     raw = bytes(raw)
     if not raw or len(raw) > MAX_RAW_BYTES:
         return None, {
@@ -193,7 +201,7 @@ def encode_with_report(
         shape_items: list[tuple[int, bytes | int]] = []
         slots: list[bytes] = []
         for token in tokens:
-            kind = _slot_kind(token, profile)
+            kind = _slot_kind(token, profile, allow_words=categorical_words)
             if kind is None:
                 shape_items.append((_LITERAL, token))
             else:
@@ -356,6 +364,7 @@ def encode_with_report(
         "categorical_word_slots": sum(
             1 for parts in selected for part in parts if part == _WORD
         ),
+        "categorical_words_enabled": categorical_words,
         "candidate_shapes_considered": len(candidates),
     }
     if len(payload) >= len(raw):
@@ -366,10 +375,13 @@ def encode_with_report(
 
 
 def encode(
-    raw: bytes, *, profile: str = "balanced", layout: str = "interleaved"
+    raw: bytes, *, profile: str = "balanced", layout: str = "interleaved",
+    categorical_words: bool = False,
 ) -> bytes | None:
     """Convenience encoder; returns None unless the complete transform shrinks."""
-    return encode_with_report(raw, profile=profile, layout=layout)[0]
+    return encode_with_report(
+        raw, profile=profile, layout=layout, categorical_words=categorical_words
+    )[0]
 
 
 def _decode_columnar(
@@ -380,6 +392,8 @@ def _decode_columnar(
     raw_size: int,
     profile_id: int,
     checksum: int,
+    *,
+    allow_words: bool,
 ) -> bytes:
     """Decode v2/v4 row references followed by template-major slot columns."""
     records: list[tuple[int, bytes | int]] = []
@@ -427,7 +441,7 @@ def _decode_columnar(
                     value.decode("utf-8", errors="strict")
                 except UnicodeDecodeError as exc:
                     raise DrawingPatternError("columnar residual slot is not UTF-8") from exc
-                if _slot_kind(value, profile) != kind:
+                if _slot_kind(value, profile, allow_words=allow_words) != kind:
                     raise DrawingPatternError("columnar residual value does not match slot type")
                 row_values.append(value)
         values_by_template.append(rows)
@@ -524,7 +538,8 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
 
     if version in (COLUMNAR_VERSION, COLUMNAR_WORD_VERSION):
         return _decode_columnar(
-            encoded, pos, templates, line_count, raw_size, profile_id, crc
+            encoded, pos, templates, line_count, raw_size, profile_id, crc,
+            allow_words=version == COLUMNAR_WORD_VERSION,
         )
 
     output = bytearray()
@@ -555,7 +570,10 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
                         value.decode("utf-8", errors="strict")
                     except UnicodeDecodeError as exc:
                         raise DrawingPatternError("residual slot is not UTF-8") from exc
-                    if _slot_kind(value, _PROFILE_BY_ID[profile_id]) != part:
+                    if _slot_kind(
+                        value, _PROFILE_BY_ID[profile_id],
+                        allow_words=version == WORD_SLOT_VERSION,
+                    ) != part:
                         raise DrawingPatternError("residual value does not match template slot type")
                     output.extend(value)
         else:
