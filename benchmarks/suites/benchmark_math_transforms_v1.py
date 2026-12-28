@@ -21,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from nce.experiments import drawing_v1, math_delta_v1
+from nce.experiments import drawing_v1, math_delta_v1, context_predictor_transform_v1
 from nce.experiments.math_model_v1 import CandidateCost, analyze_bytes, choose_candidate, pareto_frontier
 from nce.experiments.multi_transform_selector_v1 import (
     TransformSpec, decode_selected, select_chunk,
@@ -57,10 +57,30 @@ def _make_transform_specs(timings: dict, transform_data: dict) -> list[Transform
     def drawing_decode(data: bytes, size: int):
         return drawing_v1.decode(data, size)
 
+    def context(order: int):
+        name = f"Context{order}"
+
+        def encode(raw: bytes):
+            started = time.perf_counter_ns()
+            result = context_predictor_transform_v1.encode(raw, order=order)
+            timings[name] = time.perf_counter_ns() - started
+            transform_data[name] = result
+            return result
+
+        def decode(data: bytes, size: int):
+            return context_predictor_transform_v1.decode(data, order=order, expected_size=size)
+
+        return TransformSpec(
+            name, encode, decode, descriptor_bytes=4,
+            complexity_rank=3 + order,
+        )
+
     return [
         delta(1),
         delta(2),
         TransformSpec("Drawing", drawing_encode, drawing_decode, descriptor_bytes=4, complexity_rank=3),
+        context(1),
+        context(2),
     ]
 
 
@@ -304,13 +324,15 @@ def main() -> int:
         for chunk_size in chunk_sizes
     ]
     report = {
-        "experiment": "NCE multi-transform selector: modular delta + Drawing + native NCE",
+        "experiment": "NCE multi-transform selector: Delta + Drawing + context predictors + native NCE",
         "version": 1,
         "candidate_policy": "Select the smallest complete payload; direct NCE wins exact ties.",
         "transforms": {
             "Delta1": "First modular finite difference over Z/256Z.",
             "Delta2": "Second modular finite difference over Z/256Z.",
             "Drawing": "Adaptive reversible surface-token and grammar transform.",
+            "Context1": "Online order-1 XOR predictor with a 1 MiB input cap.",
+            "Context2": "Online order-2 XOR predictor with a 64 KiB input cap due to dictionary memory growth.",
         },
         "descriptor_overhead_bytes": 4,
         "memory_note": "tracemalloc is a Python allocation upper bound for the combined candidate search, not process RSS or native allocator usage.",
