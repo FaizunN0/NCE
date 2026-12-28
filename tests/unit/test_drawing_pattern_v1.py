@@ -131,7 +131,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
 
     def test_categorical_words_are_disabled_by_default(self):
         rows = [
-            f'{{"level":"{("INFO", "WARN")[index % 2]}","sequence":{index}}}\\n'
+            f'{{"level":"{("INFO", "WARN")[index % 2]}","sequence":{index}}}\n'
             for index in range(50)
         ]
         raw = "".join(rows).encode("utf-8")

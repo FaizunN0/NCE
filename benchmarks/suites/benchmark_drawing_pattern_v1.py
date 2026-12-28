@@ -181,9 +181,9 @@ def main() -> int:
                         [sys.executable, "-B", script, "--child-corpus", corpus,
                          "--child-profile", profile, "--child-layout", layout,
                          "--child-word-mode", word_mode, "--size", str(args.size)],
-                check=True, capture_output=True, text=True,
-                env={**os.environ, "PYTHONHASHSEED": "0"},
-            )
+                        check=True, capture_output=True, text=True,
+                        env={**os.environ, "PYTHONHASHSEED": "0"},
+                    )
                     rows.append(json.loads(proc.stdout.strip().splitlines()[-1]))
 
     summaries = []
@@ -204,19 +204,19 @@ def main() -> int:
                     "profile": profile,
                     "layout": layout,
                     "categorical_words": word_mode == "on",
-                "corpora": len(subset),
-                "exact_roundtrip_cases": sum(row["roundtrip_exact"] for row in subset),
-                "direct_nce_bytes": sum(row["direct_nce_bytes"] for row in subset),
-                "pattern_candidate_bytes": sum(
-                    row["pattern_drawing_candidate_bytes"] or row["direct_nce_bytes"]
-                    for row in subset
-                ),
-                "pattern_saved_vs_direct_bytes": sum(
-                    row["pattern_saved_vs_direct_bytes"] for row in subset
-                ),
-                "pattern_winning_corpora": sum(
-                    row["selected_route"] == "Pattern+NCE" for row in subset
-                ),
+                    "corpora": len(subset),
+                    "exact_roundtrip_cases": sum(row["roundtrip_exact"] for row in subset),
+                    "direct_nce_bytes": sum(row["direct_nce_bytes"] for row in subset),
+                    "pattern_candidate_bytes": sum(
+                        row["pattern_drawing_candidate_bytes"] or row["direct_nce_bytes"]
+                        for row in subset
+                    ),
+                    "pattern_saved_vs_direct_bytes": sum(
+                        row["pattern_saved_vs_direct_bytes"] for row in subset
+                    ),
+                    "pattern_winning_corpora": sum(
+                        row["selected_route"] == "Pattern+NCE" for row in subset
+                    ),
                     "constant_slots_literalized": sum(
                         row["pattern_report"].get("constant_slots_literalized", 0)
                         for row in subset
@@ -225,13 +225,13 @@ def main() -> int:
                         row["pattern_report"].get("categorical_word_slots", 0)
                         for row in subset
                     ),
-                "pattern_transform_seconds": round(
-                    sum(row["encode_seconds"]["pattern_transform"] for row in subset), 6
-                ),
-                "peak_rss_max_bytes": max(
-                    row["process_peak_rss_bytes"] for row in subset
-                ),
-            })
+                    "pattern_transform_seconds": round(
+                        sum(row["encode_seconds"]["pattern_transform"] for row in subset), 6
+                    ),
+                    "peak_rss_max_bytes": max(
+                        row["process_peak_rss_bytes"] for row in subset
+                    ),
+                })
 
     report = {
         "benchmark": "NCE Drawing Pattern Canvas wire v1-v4 categorical slot A/B",
