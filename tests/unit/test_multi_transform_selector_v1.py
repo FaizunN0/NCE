@@ -3,7 +3,7 @@ from __future__ import annotations
 from dataclasses import replace
 import unittest
 
-from nce.experiments import math_delta_v1
+from nce.experiments import math_delta_v1, context_predictor_transform_v1
 from nce.experiments.multi_transform_selector_v1 import (
     MultiTransformError,
     TransformSpec,
@@ -64,6 +64,36 @@ class MultiTransformSelectorTests(unittest.TestCase):
         )
         selected_rows = [item.name for item in selection.candidates if item.selected]
         self.assertEqual(selected_rows, ["delta2"])
+
+    def test_context_order1_wins_on_repeating_two_byte_context(self):
+        raw = b"AB" * 8192
+        spec = TransformSpec(
+            "Context1",
+            lambda data: context_predictor_transform_v1.encode(data, order=1),
+            lambda data, size: context_predictor_transform_v1.decode(data, order=1, expected_size=size),
+            descriptor_bytes=4,
+            complexity_rank=4,
+        )
+        selection = select_chunk(raw, rle_encode, [spec])
+        self.assertEqual(selection.strategy, "Context1")
+        self.assertEqual(
+            decode_selected(selection, rle_decode, {"Context1": spec.decode}),
+            raw,
+        )
+
+    def test_context_order2_is_bounded_and_falls_back_above_cap(self):
+        raw = b"ABC" * 30000
+        spec = TransformSpec(
+            "Context2",
+            lambda data: context_predictor_transform_v1.encode(data, order=2),
+            lambda data, size: context_predictor_transform_v1.decode(data, order=2, expected_size=size),
+            descriptor_bytes=4,
+            complexity_rank=5,
+        )
+        selection = select_chunk(raw, lambda data: data, [spec])
+        self.assertEqual(selection.strategy, "NCE")
+        row = next(item for item in selection.candidates if item.name == "Context2")
+        self.assertIsNone(row.payload_bytes)
 
     def test_nce_fallback_when_transforms_do_not_win(self):
         raw = bytes(range(256)) * 4
