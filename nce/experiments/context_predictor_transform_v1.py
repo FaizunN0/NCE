@@ -35,18 +35,62 @@ def _validate(data: bytes | bytearray | memoryview, *, order: int) -> bytes:
     return raw
 
 
-def encode(data: bytes | bytearray | memoryview, *, order: int = 1) -> bytes | None:
-    """Return an exact context-prediction residual or None above the order cap."""
+def _validate_params(order: int, min_seen: int, confidence_pct: int) -> None:
+    if order not in (1, 2):
+        raise ContextTransformError("order must be 1 or 2")
+    if not isinstance(min_seen, int) or isinstance(min_seen, bool) or min_seen < 1:
+        raise ContextTransformError("min_seen must be a positive integer")
+    if not isinstance(confidence_pct, int) or isinstance(confidence_pct, bool) or not 1 <= confidence_pct <= 100:
+        raise ContextTransformError("confidence_pct must be an integer between 1 and 100")
+
+
+def encode_with_params(
+    data: bytes | bytearray | memoryview,
+    *,
+    order: int = 1,
+    min_seen: int | None = None,
+    confidence_pct: int | None = None,
+) -> bytes | None:
+    """Encode a predictor residual using explicit bounded parameters."""
+    if min_seen is None:
+        min_seen = ORDER1_MIN_SEEN if order == 1 else ORDER2_MIN_SEEN
+    if confidence_pct is None:
+        confidence_pct = ORDER1_CONFIDENCE_PCT if order == 1 else ORDER2_CONFIDENCE_PCT
+    _validate_params(order, min_seen, confidence_pct)
     raw = bytes(data)
+    maximum = MAX_ORDER1_INPUT_BYTES if order == 1 else MAX_ORDER2_INPUT_BYTES
+    if len(raw) > maximum:
+        return None
     if order == 1:
-        if len(raw) > MAX_ORDER1_INPUT_BYTES:
-            return None
-        return _research.order1_encode(raw, ORDER1_MIN_SEEN, ORDER1_CONFIDENCE_PCT)
-    if order == 2:
-        if len(raw) > MAX_ORDER2_INPUT_BYTES:
-            return None
-        return _research.order2_encode(raw, ORDER2_MIN_SEEN, ORDER2_CONFIDENCE_PCT)
-    raise ContextTransformError("order must be 1 or 2")
+        return _research.order1_encode(raw, min_seen, confidence_pct)
+    return _research.order2_encode(raw, min_seen, confidence_pct)
+
+
+def decode_with_params(
+    transformed: bytes | bytearray | memoryview,
+    *,
+    order: int = 1,
+    expected_size: int | None = None,
+    min_seen: int | None = None,
+    confidence_pct: int | None = None,
+) -> bytes:
+    """Decode with exactly the parameter set used by encode_with_params."""
+    if min_seen is None:
+        min_seen = ORDER1_MIN_SEEN if order == 1 else ORDER2_MIN_SEEN
+    if confidence_pct is None:
+        confidence_pct = ORDER1_CONFIDENCE_PCT if order == 1 else ORDER2_CONFIDENCE_PCT
+    _validate_params(order, min_seen, confidence_pct)
+    residual = _validate(transformed, order=order)
+    if expected_size is not None and expected_size != len(residual):
+        raise ContextTransformError("expected size does not match transformed size")
+    if order == 1:
+        return _research.order1_decode(residual, min_seen, confidence_pct)
+    return _research.order2_decode(residual, min_seen, confidence_pct)
+
+
+def encode(data: bytes | bytearray | memoryview, *, order: int = 1) -> bytes | None:
+    """Encode using the stable default parameters for each predictor order."""
+    return encode_with_params(data, order=order)
 
 
 def decode(
@@ -55,15 +99,8 @@ def decode(
     order: int = 1,
     expected_size: int | None = None,
 ) -> bytes:
-    """Reconstruct source bytes using the same deterministic online predictor."""
-    residual = _validate(transformed, order=order)
-    if expected_size is not None and expected_size != len(residual):
-        raise ContextTransformError("expected size does not match transformed size")
-    if order == 1:
-        return _research.order1_decode(residual, ORDER1_MIN_SEEN, ORDER1_CONFIDENCE_PCT)
-    if order == 2:
-        return _research.order2_decode(residual, ORDER2_MIN_SEEN, ORDER2_CONFIDENCE_PCT)
-    raise ContextTransformError("order must be 1 or 2")
+    """Decode using the stable default parameters for each predictor order."""
+    return decode_with_params(transformed, order=order, expected_size=expected_size)
 
 
 def inspect(data: bytes | bytearray | memoryview) -> dict:
@@ -98,5 +135,5 @@ def inspect(data: bytes | bytearray | memoryview) -> dict:
 
 __all__ = [
     "VERSION", "MAX_ORDER1_INPUT_BYTES", "MAX_ORDER2_INPUT_BYTES",
-    "ContextTransformError", "encode", "decode", "inspect",
+    "ContextTransformError", "encode", "decode", "encode_with_params", "decode_with_params", "inspect",
 ]
