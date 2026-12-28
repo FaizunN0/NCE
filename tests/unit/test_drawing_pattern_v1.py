@@ -103,6 +103,42 @@ class DrawingPatternV1Tests(unittest.TestCase):
                 self.assertGreater(report["constant_slots_literalized"], 0)
                 self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
 
+    def test_balanced_and_master_detect_categorical_word_slots(self):
+        rows = [
+            (
+                f'{{"level":"{("INFO", "WARN", "DEBUG")[index % 3]}",'
+                f'"status":"{("complete", "queued", "verified")[index % 3]}",'
+                f'"service":"nce-core","region":"{("east", "west")[index % 2]}",'
+                f'"sequence":{index}}}\\n'
+            )
+            for index in range(90)
+        ]
+        raw = "".join(rows).encode("utf-8")
+        for profile in ("balanced", "master"):
+            for layout, expected_version in (("interleaved", 3), ("columnar", 4)):
+                with self.subTest(profile=profile, layout=layout):
+                    payload, report = drawing_pattern_v1.encode_with_report(
+                        raw, profile=profile, layout=layout
+                    )
+                    self.assertIsNotNone(payload, report)
+                    self.assertGreater(report["categorical_word_slots"], 0)
+                    self.assertEqual(report["wire_version"], expected_version)
+                    self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
+
+    def test_word_slot_wire_version_is_required(self):
+        rows = [
+            f'{{"level":"{("INFO", "WARN")[index % 2]}","sequence":{index}}}\\n'
+            for index in range(50)
+        ]
+        raw = "".join(rows).encode("utf-8")
+        payload = drawing_pattern_v1.encode(raw, profile="balanced")
+        self.assertIsNotNone(payload)
+        self.assertEqual(payload[4], 3)
+        legacy = bytearray(payload)
+        legacy[4] = 1
+        with self.assertRaises(drawing_pattern_v1.DrawingPatternError):
+            drawing_pattern_v1.decode(bytes(legacy), len(raw))
+
     def test_columnar_corruption_and_trailing_bytes_are_rejected(self):
         raw = (b"event=write worker=1 bytes=4096\n" * 30)
         payload = drawing_pattern_v1.encode(raw, layout="columnar")

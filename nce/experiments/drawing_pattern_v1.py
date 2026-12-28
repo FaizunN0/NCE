@@ -19,6 +19,8 @@ import zlib
 MAGIC = b"DPT1"
 VERSION = 1
 COLUMNAR_VERSION = 2
+WORD_SLOT_VERSION = 3
+COLUMNAR_WORD_VERSION = 4
 _HEADER = struct.Struct("<4sBBBBIIII")
 MAX_RAW_BYTES = 4 * 1024 * 1024
 MAX_ENCODED_BYTES = 8 * 1024 * 1024
@@ -33,15 +35,16 @@ _SLOT = 1
 _DIGITS = 1
 _HEX = 2
 _ALNUM_ID = 3
+_WORD = 4  # variable Unicode/ASCII identifier-like word token
 
 _TOKEN_RE = re.compile(r"(?:\w+|[^\w\s]+|\s+)", re.UNICODE)
 _HEX_RE = re.compile(r"(?i)[0-9a-f]{8,}\Z")
 _ID_RE = re.compile(r"(?i)(?=[a-z0-9_]{6,}\Z)(?=.*[a-z])(?=.*[0-9])[a-z0-9_]+\Z")
 
 _PROFILES = {
-    "fast": {"id": 1, "min_occurrences": 3, "max_candidates": 64, "hex": False, "ids": False},
-    "balanced": {"id": 2, "min_occurrences": 2, "max_candidates": 256, "hex": True, "ids": False},
-    "master": {"id": 3, "min_occurrences": 2, "max_candidates": 4096, "hex": True, "ids": True},
+    "fast": {"id": 1, "min_occurrences": 3, "max_candidates": 64, "hex": False, "ids": False, "words": False},
+    "balanced": {"id": 2, "min_occurrences": 2, "max_candidates": 256, "hex": True, "ids": False, "words": True},
+    "master": {"id": 3, "min_occurrences": 2, "max_candidates": 4096, "hex": True, "ids": True, "words": True},
 }
 _PROFILE_BY_ID = {value["id"]: name for name, value in _PROFILES.items()}
 
@@ -86,16 +89,18 @@ def _varint_size(value: int) -> int:
 
 def _slot_kind(token: bytes, profile: str) -> int | None:
     try:
-        text = token.decode("ascii")
+        text = token.decode("utf-8", errors="strict")
     except UnicodeDecodeError:
         return None
-    if text.isdigit() and text:
+    if text.isascii() and text.isdigit() and text:
         return _DIGITS
     settings = _PROFILES[profile]
-    if settings["hex"] and _HEX_RE.fullmatch(text):
+    if text.isascii() and settings["hex"] and _HEX_RE.fullmatch(text):
         return _HEX
-    if settings["ids"] and _ID_RE.fullmatch(text):
+    if text.isascii() and settings["ids"] and _ID_RE.fullmatch(text):
         return _ALNUM_ID
+    if settings["words"] and text.isidentifier():
+        return _WORD
     return None
 
 
@@ -152,7 +157,6 @@ def encode_with_report(
         raise ValueError(f"profile must be one of {tuple(_PROFILES)}")
     if layout not in ("interleaved", "columnar"):
         raise ValueError("layout must be 'interleaved' or 'columnar'")
-    wire_version = VERSION if layout == "interleaved" else COLUMNAR_VERSION
     raw = bytes(raw)
     if not raw or len(raw) > MAX_RAW_BYTES:
         return None, {
@@ -272,6 +276,12 @@ def encode_with_report(
         for line_index, _line, slots in occurrences:
             line_to_template[line_index] = (template_id, slots)
 
+    has_word_slots = any(_WORD in parts for parts in selected)
+    if layout == "interleaved":
+        wire_version = WORD_SLOT_VERSION if has_word_slots else VERSION
+    else:
+        wire_version = COLUMNAR_WORD_VERSION if has_word_slots else COLUMNAR_VERSION
+
     out = bytearray(_HEADER.pack(
         MAGIC, wire_version, settings["id"], 0, 0,
         len(raw), len(lines), len(selected), zlib.crc32(raw) & 0xFFFFFFFF,
@@ -338,6 +348,9 @@ def encode_with_report(
         "residual_lines": len(lines) - painted_lines,
         "residual_value_bytes": residual_bytes,
         "constant_slots_literalized": constant_slots_literalized,
+        "categorical_word_slots": sum(
+            1 for parts in selected for part in parts if part == _WORD
+        ),
         "candidate_shapes_considered": len(candidates),
     }
     if len(payload) >= len(raw):
@@ -363,7 +376,7 @@ def _decode_columnar(
     profile_id: int,
     checksum: int,
 ) -> bytes:
-    """Decode v2 row references followed by template-major slot columns."""
+    """Decode v2/v4 row references followed by template-major slot columns."""
     records: list[tuple[int, bytes | int]] = []
     occurrences: list[list[int]] = [[] for _ in templates]
     slot_record_count = 0
@@ -451,7 +464,9 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
         _HEADER.unpack_from(encoded)
     )
     if (
-        magic != MAGIC or version not in (VERSION, COLUMNAR_VERSION)
+        magic != MAGIC or version not in (
+            VERSION, COLUMNAR_VERSION, WORD_SLOT_VERSION, COLUMNAR_WORD_VERSION
+        )
         or profile_id not in _PROFILE_BY_ID
         or flags != 0 or reserved != 0
     ):
@@ -488,7 +503,10 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
                     raise DrawingPatternError("template literal is not UTF-8") from exc
                 parts.append(value)
             elif tag == _SLOT:
-                if pos >= len(encoded) or encoded[pos] not in (_DIGITS, _HEX, _ALNUM_ID):
+                allowed_slots = (_DIGITS, _HEX, _ALNUM_ID)
+                if version in (WORD_SLOT_VERSION, COLUMNAR_WORD_VERSION):
+                    allowed_slots += (_WORD,)
+                if pos >= len(encoded) or encoded[pos] not in allowed_slots:
                     raise DrawingPatternError("unknown template slot kind")
                 parts.append(encoded[pos])
                 pos += 1
@@ -499,7 +517,7 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
             raise DrawingPatternError("empty template")
         templates.append(parts)
 
-    if version == COLUMNAR_VERSION:
+    if version in (COLUMNAR_VERSION, COLUMNAR_WORD_VERSION):
         return _decode_columnar(
             encoded, pos, templates, line_count, raw_size, profile_id, crc
         )
@@ -549,6 +567,7 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
 
 
 __all__ = [
-    "MAGIC", "VERSION", "COLUMNAR_VERSION", "DrawingPatternError",
+    "MAGIC", "VERSION", "COLUMNAR_VERSION", "WORD_SLOT_VERSION",
+    "COLUMNAR_WORD_VERSION", "DrawingPatternError",
     "encode", "encode_with_report", "decode",
 ]
