@@ -180,7 +180,6 @@ def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = Fa
         decoder_map = {spec.name: spec.decode for spec in specs}
         candidate_costs: list[CandidateCost] = []
         selected_codec_id: int | None = None
-        selected_payload_check: bytes | None = None
 
         for row in selection.candidates:
             if row.payload_bytes is None:
@@ -240,21 +239,19 @@ def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = Fa
 
             if row.name == selection.strategy:
                 selected_codec_id = codec_id
-                selected_payload_check = payload
+                if payload != selection.payload:
+                    raise SystemExit("selected payload changed between selection and verification")
 
             # Ensure the only live verification buffers are for this candidate.
             del payload, intermediate, restored
             if row.name != "NCE":
                 del transformed
 
-        if selected_codec_id is None or selected_payload_check is None:
+        if selected_codec_id is None:
             raise SystemExit("selected Hybrid candidate was not reconstructed")
 
-        if selection.payload != selected_payload_check:
-            raise SystemExit("selector payload differs from re-created selected candidate")
-
         def selected_nce_decode(payload: bytes, expected_size: int) -> bytes:
-            if payload != selected_payload_check:
+            if payload != selection.payload:
                 raise SystemExit("unexpected payload requested by selected decoder")
             return _decode_best(payload, selected_codec_id, expected_size)
 
@@ -301,7 +298,7 @@ def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = Fa
             gc_collected_objects += gc.collect(0)
             gc_manual_collections += 1
         del block, selection, specs, spec_by_name, decoder_map, candidate_costs
-        del first_pass, transform_timings, first_transform_timings, candidate_costs
+        del first_pass, transform_timings, first_transform_timings
 
     if restored_bytes != len(raw) or restored_digest.digest() != hashlib.sha256(raw).digest():
         raise SystemExit(f"file-level round-trip digest mismatch: {name}")
