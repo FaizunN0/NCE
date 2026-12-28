@@ -50,7 +50,7 @@ The experimental API is:
 
 These APIs are currently in `nce.experiments.workspace_v0`; they are not yet exposed from `nce` or connected to the main CLI/TUI. A standalone experimental command frontend is available with `python -m nce.experiments.workspace_cli_v0` (pack/list/verify/unpack/extract).
 
-The reader must validate manifest structure, entry count, safe relative paths, object IDs, file lengths, and SHA-256. Verification reads file objects through bounded `read_range()` calls. Extraction writes to a temporary path and checks the reconstructed file before final placement.
+The reader first inspects the NCE object index and rejects a missing, duplicated, invalid-sized, or over-16-MiB manifest before calling `read_object()`. It then validates manifest structure, entry count, safe relative paths, object IDs, file lengths, and SHA-256. Verification reads file objects through bounded `read_range()` calls. Extraction writes to a temporary path and checks the reconstructed file before final placement.
 
 ## 4. Safety and v0 limits
 
