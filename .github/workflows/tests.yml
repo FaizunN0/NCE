@@ -39,3 +39,7 @@ jobs:
         run: |
           python -B benchmarks/suites/benchmark_drawing_adaptive_v1.py --self-test --chunk-sizes 4096,16384 --output /tmp/nce-drawing-adaptive-smoke.json
           python -B -c "import json; p='/tmp/nce-drawing-adaptive-smoke.json'; d=json.load(open(p, encoding='utf-8')); assert d['summary']['cases'] >= 2; assert d['summary']['exact_roundtrips'] == d['summary']['cases']"
+      - name: Smoke-test mathematical entropy model
+        run: |
+          python -B benchmarks/suites/benchmark_math_model_v1.py --self-test --chunk-sizes 4096,16384 --output /tmp/nce-math-model-smoke.json
+          python -B -c "import json; p='/tmp/nce-math-model-smoke.json'; d=json.load(open(p, encoding='utf-8')); assert d['cases'] >= 3; assert all(row['raw_bytes'] >= 0 for row in d['rows'])"
