@@ -107,7 +107,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
         rows = [
             (
                 f'{{"level":"{("INFO", "WARN", "DEBUG")[index % 3]}",'
-                f'"status":"{("complete", "queued", "verified")[index % 3]}",'
+                f'"status":"{("complete", "queued", "verified", "完了", "готово")[index % 5]}",'
                 f'"service":"nce-core","region":"{("east", "west")[index % 2]}",'
                 f'"sequence":{index}}}\n'
             )
