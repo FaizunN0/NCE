@@ -68,7 +68,24 @@ Semua delapan kasus lolos pemeriksaan round-trip byte-identik. Pseudo-acak tidak
 
 Ini bukti awal bahwa beberapa transform dengan domain berbeda bisa hidup di belakang satu selector. Namun fixture tersebut dibuat dengan sengaja untuk membentuk pola tertentu. Angka ini **tidak** boleh digeneralisasi ke dokumen natural, file campuran, atau semua file 256 KiB. Kita masih membutuhkan korpus natural dengan provenance yang jelas, pengukuran multi-run, dan RSS proses.
 
-## 5. Waktu dan memori
+## 5. Context predictor order-1/order-2
+
+Eksperimen lama NCE memiliki predictor online yang dapat dipakai ulang sebagai transform reversibel. Wrapper baru menghubungkannya ke selector:
+
+- **Context1:** memprediksi byte berikutnya dari byte sebelumnya; batas input 1 MiB per chunk.
+- **Context2:** memprediksi dari dua byte sebelumnya; dictionary konteks dapat tumbuh, sehingga batas input sementara 64 KiB per chunk.
+- Parameter yang diuji adalah jumlah kemunculan minimum (min_seen) dan ambang confidence.
+- Decoder menggunakan byte yang telah direkonstruksi untuk memperbarui model dengan cara yang sama, sehingga hasilnya harus identik.
+
+Context predictor bukan entropy coder dan residualnya tetap harus dikompres NCE. Hasil awal pada README/CHANGELOG/VERSIONS menunjukkan kandidat Context1 dan Context2 lebih besar daripada NCE langsung; selector tidak memilihnya. Artinya predictor tersebut belum terbukti cocok untuk teks dokumen biasa. Parameter sweep dibuat untuk mencari konfigurasi yang lebih tepat, bukan mengasumsikan order lebih tinggi selalu lebih baik.
+
+Perintah sweep terbatas:
+
+    python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --self-test --context-sweep --chunk-sizes 4096
+
+Kandidat dengan parameter khusus membayar estimasi descriptor delapan byte; kandidat standar membayar empat byte pada prototipe. Descriptor final arsip belum dibekukan, jadi angka ini masih model biaya eksperimen.
+
+## 6. Waktu dan memori
 
 Benchmark mencatat waktu encode dan decode per kandidat. Peak memory yang dicatat berasal dari tracemalloc selama pencarian kandidat gabungan; ini adalah batas alokasi Python untuk proses tersebut, bukan RSS terpisah per kandidat dan tidak mencakup alokasi native. RSS proses penuh masih perlu diukur pada benchmark terisolasi.
 
@@ -83,13 +100,14 @@ Jalankan dari root repository:
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --include-generated --chunk-sizes 65536,262144,1048576
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --large-self-test --chunk-sizes 65536,262144
 
-## 6. Batasan dan langkah lanjut
+## 7. Batasan dan langkah lanjut
 
 - Belum ada bukti bahwa Delta lebih baik untuk korpus natural umum.
 - Stress CI 256 KiB menguji empat fixture terkontrol pada chunk 64 KiB dan 256 KiB; ini masih jauh dari uji file puluhan GB.
 - Korpus bahasa nyata dan data multibahasa perlu ditambah dengan provenance yang jelas.
 - Selector masih eksperimen per chunk; belum menyimpan transform ID dalam arsip.
 - Context2 masih dibatasi 64 KiB karena dictionary konteks dapat tumbuh dan pemakaian RSS native/proses belum terukur.
+- Context predictor pada dokumen proyek belum mengalahkan NCE langsung; perlu parameter sweep dan korpus natural yang lebih luas.
 - Benchmark RAM penuh dan pengukuran multi-run masih diperlukan.
 - Model statistik H0/H1 belum menjadi entropy coder. Model storage/header harus ikut dibayar sebelum menguji range coder atau arithmetic coder.
 - Integrasi format .nce hanya setelah reader/writer, backward compatibility, dan pemulihan arsip sudah lulus.
