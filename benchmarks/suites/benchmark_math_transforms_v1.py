@@ -233,7 +233,7 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
     }
 
 
-def _corpora(root: Path, include_generated: bool, generated_only: bool, self_test: bool):
+def _corpora(root: Path, include_generated: bool, generated_only: bool, self_test: bool, large_self_test: bool):
     rows: list[tuple[str, bytes]] = []
     if not generated_only:
         for relative in (
@@ -256,6 +256,20 @@ def _corpora(root: Path, include_generated: bool, generated_only: bool, self_tes
         ).encode("utf-8")))
         rng = random.Random(20261228)
         rows.append(("self_test_deterministic_random", bytes(rng.randrange(256) for _ in range(32768))))
+    if large_self_test:
+        size = 256 * 1024
+        rows.append(("large_self_test_arithmetic_sequence", bytes(
+            (19 + index * 73) & 0xFF for index in range(size)
+        )))
+        rows.append(("large_self_test_quadratic_sequence", bytes(
+            (3 * index * index + 7 * index + 9) & 0xFF for index in range(size)
+        )))
+        sentence = b"kalimat berulang dengan struktur data yang sama untuk pengujian kompresi lossless.\\n"
+        rows.append(("large_self_test_repeated_text", (sentence * (size // len(sentence) + 1))[:size]))
+        rng_large = random.Random(20261228)
+        rows.append(("large_self_test_deterministic_random", bytes(
+            rng_large.randrange(256) for _ in range(size)
+        )))
     if include_generated or generated_only:
         corpus_dir = root / "corpus"
         if corpus_dir.is_dir():
@@ -273,6 +287,7 @@ def main() -> int:
     parser.add_argument("--include-generated", action="store_true")
     parser.add_argument("--generated-only", action="store_true")
     parser.add_argument("--self-test", action="store_true")
+    parser.add_argument("--large-self-test", action="store_true", help="include 256 KiB deterministic test corpora")
     args = parser.parse_args()
 
     try:
@@ -282,7 +297,7 @@ def main() -> int:
     if not chunk_sizes or any(size <= 0 or size > math_delta_v1.MAX_RAW_BYTES for size in chunk_sizes):
         parser.error(f"chunk sizes must be between 1 and {math_delta_v1.MAX_RAW_BYTES}")
 
-    corpora = _corpora(args.root.resolve(), args.include_generated, args.generated_only, args.self_test)
+    corpora = _corpora(args.root.resolve(), args.include_generated, args.generated_only, args.self_test, args.large_self_test)
     rows = [
         run_case(name, raw, chunk_size)
         for name, raw in corpora
