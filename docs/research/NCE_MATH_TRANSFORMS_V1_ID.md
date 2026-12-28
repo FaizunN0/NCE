@@ -79,6 +79,27 @@ Eksperimen lama NCE memiliki predictor online yang dapat dipakai ulang sebagai t
 
 Context predictor bukan entropy coder dan residualnya tetap harus dikompres NCE. Hasil awal pada README/CHANGELOG/VERSIONS menunjukkan kandidat Context1 dan Context2 lebih besar daripada NCE langsung; selector tidak memilihnya. Artinya predictor tersebut belum terbukti cocok untuk teks dokumen biasa. Parameter sweep dibuat untuk mencari konfigurasi yang lebih tepat, bukan mengasumsikan order lebih tinggi selalu lebih baik.
 
+## 6. Korpus teks terstruktur dan RSS proses
+
+Benchmark sekarang memiliki delapan korpus fixture deterministik tambahan:
+
+- prosa Bahasa Indonesia;
+- prosa Bahasa Inggris;
+- record JSONL;
+- tabel CSV;
+- source code Python;
+- log aplikasi;
+- teks Unicode multibahasa;
+- catatan Markdown.
+
+Fixture tersebut dibuat oleh proyek dan bukan korpus bahasa alami eksternal. Ia memperluas variasi struktur yang diuji, tetapi tidak boleh disebut benchmark natural-language independen. README, CHANGELOG, VERSIONS, dan dokumen proyek tetap menjadi sampel teks nyata yang berasal dari repository.
+
+Perintah pengujian:
+
+    python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --structured-text-self-test --chunk-sizes 8192
+
+Laporan juga merekam `process_peak_rss_bytes` lewat `resource.getrusage`. Ini mencakup alokasi Python dan native C, tetapi merupakan high-water mark seluruh proses benchmark, bukan RSS terisolasi masing-masing kandidat. Pengukuran `tracemalloc` tetap dilaporkan terpisah sebagai peak alokasi Python pada pencarian kandidat per chunk.
+
 Perintah sweep terbatas:
 
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --self-test --context-sweep --chunk-sizes 4096
@@ -107,7 +128,8 @@ Jalankan dari root repository:
 - Korpus bahasa nyata dan data multibahasa perlu ditambah dengan provenance yang jelas.
 - Selector masih eksperimen per chunk; belum menyimpan transform ID dalam arsip.
 - Context2 masih dibatasi 64 KiB karena dictionary konteks dapat tumbuh dan pemakaian RSS native/proses belum terukur.
-- Context predictor pada dokumen proyek belum mengalahkan NCE langsung; perlu parameter sweep dan korpus natural yang lebih luas.
+- Context predictor pada dokumen proyek belum mengalahkan NCE langsung; parameter sweep dasar juga belum menunjukkan kemenangan Context. Tetap dibutuhkan korpus natural independen yang representatif.
+- Korpus terstruktur tambahan bersifat generated fixtures; tidak menggantikan benchmark teks pengguna atau korpus publik yang lisensinya jelas.
 - Benchmark RAM penuh dan pengukuran multi-run masih diperlukan.
 - Model statistik H0/H1 belum menjadi entropy coder. Model storage/header harus ikut dibayar sebelum menguji range coder atau arithmetic coder.
 - Integrasi format .nce hanya setelah reader/writer, backward compatibility, dan pemulihan arsip sudah lulus.
