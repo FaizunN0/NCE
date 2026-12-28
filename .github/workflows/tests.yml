@@ -31,6 +31,24 @@ jobs:
         run: |
           python -B nce.py --help
           python -B -m nce --help
+      - name: Inspect NCE object index metadata shape
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B - <<'PY'
+          from pathlib import Path
+          from tempfile import TemporaryDirectory
+          from nce import NCEReader, NCEWriter
+          with TemporaryDirectory() as temp:
+              archive = Path(temp) / "probe.nce"
+              writer = NCEWriter(archive, chunk_size=4096, workers=1)
+              writer.add_bytes(b"manifest size probe", name="probe")
+              writer.finalize()
+              reader = NCEReader(archive)
+              try:
+                  print("NCE_OBJECT_INDEX_PROBE", repr(reader.list_objects()))
+              finally:
+                  reader.close()
+          PY
       - name: Smoke-test Drawing benchmark harness
         run: |
           python -B benchmarks/suites/benchmark_drawing_v1.py --output /tmp/nce-drawing-v1-smoke.json
