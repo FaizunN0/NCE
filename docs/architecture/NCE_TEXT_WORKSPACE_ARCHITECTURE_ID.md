@@ -47,7 +47,7 @@ Ekstraksi harus aman: tolak path absolut, komponen '..', drive prefix yang tidak
 
 Hash SHA-256 digunakan untuk mengidentifikasi chunk identik, tetapi hash saja bukan bukti bahwa dua byte stream sama: verifikasi ukuran dan konten ketika diperlukan. Deduplikasi hanya menghilangkan salinan yang identik, bukan informasi.
 
-Untuk teks, pipeline dapat mencoba beberapa transformasi reversibel (dictionary, grammar, context model) dan codec NCE. Selector menghitung biaya total termasuk descriptor dan metadata. Chunk yang tidak mendapat manfaat memakai RAW atau codec biasa.
+Untuk teks, pipeline dapat mencoba beberapa transformasi reversibel (dictionary, grammar, modular finite differences, context model) dan codec NCE. Selector menghitung biaya total termasuk descriptor dan metadata. Chunk yang tidak mendapat manfaat memakai RAW atau codec biasa. Semua transformasi harus memiliki ID eksplisit dan decoder kompatibel sebelum dipakai di arsip.
 
 Untuk mengendalikan biaya:
 - Batasi jumlah kandidat dan kedalaman grammar.
