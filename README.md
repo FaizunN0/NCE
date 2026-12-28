@@ -107,7 +107,7 @@ These regenerated inputs are fresh fixtures and should not be presented as byte-
 - [Research documentation index](docs/research/README_ID.md) (Indonesian)
 - Source: `nce/experiments/drawing_v1.py` and `nce/experiments/drawing_pattern_v1.py`
 
-The latest DPT1 run passed exact round-trip for all 42 combinations (seven diagnostic corpora, three detector profiles, and two residual layouts). Constant-slot folding reduced candidate sizes by 83–337 bytes versus the previous experiment, but all six configurations remain 352–1,041 bytes larger than direct NCE in aggregate. Drawing is not promoted to the production encoder.
+The latest DPT1 A/B run passed exact round-trip for all 84 cases (seven corpora, three profiles, two layouts, and categorical-word slots OFF/ON). Categorical word slots remain OFF by default: they improve CSV cases, but the OFF mode has smaller aggregate payloads in five of six profile/layout groups. All 12 groups remain 352–1,213 bytes larger than direct NCE. Drawing is not promoted to the production encoder.
 
 ## Source tree
 

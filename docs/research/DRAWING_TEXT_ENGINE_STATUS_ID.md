@@ -82,6 +82,7 @@ Memeriksa ukuran dan jumlah record, referensi template, tipe slot, batas ekspans
 | DRW1 adaptive v2 | File yang sama | Hingga 24 aturan, shortlist 256 pasangan, tokenisasi sekali, grammar inkremental | Eksperimen |
 | DPT1 Pattern Canvas | `nce/experiments/drawing_pattern_v1.py` | Template baris, slot angka/hex/ID, residual literal dan slot konstan, decoder exact | Eksperimen |
 | DPT1 wire v2 | File yang sama | Residual columnar per template dan posisi slot; decoder tetap mendukung wire v1 | Eksperimen |
+| DPT1 wire v3/v4 | File yang sama | Slot kata identifier-like UTF-8 opsional: v3 interleaved, v4 columnar | Eksperimen |
 | DPT1 invariant folding | File yang sama | Nilai slot yang identik pada semua baris satu pola dipindah ke literal template | Eksperimen |
 | DPT1 profiles | File yang sama | FAST, BALANCED, MASTER mengatur lebar deteksi | Eksperimen |
 | Benchmark DPT1 | `benchmarks/suites/benchmark_drawing_pattern_v1.py` | Membandingkan DPT1 + NCE dengan NCE langsung pada 7 korpus | Diagnostik |
@@ -89,7 +90,9 @@ Memeriksa ukuran dan jumlah record, referensi template, tipe slot, batas ekspans
 ### Format transformasi
 
 - **DRW1** adalah transformasi token/grammar. Wire version 1 dan 2 mempertahankan batas grammar lama; adaptive v2 dapat menghasilkan wire version 3 bila aturan melebihi delapan.
-- **DPT1 wire v1** menyimpan residual slot secara berurutan per baris; **wire v2** menyimpan referensi baris lebih dulu lalu residual per kolom/template. Decoder mendukung keduanya.
+- **DPT1 wire v1** menyimpan residual slot secara berurutan per baris; **wire v2** menyimpan referensi baris lebih dulu lalu residual per kolom/template.
+- **Wire v3** menambahkan slot kata identifier-like UTF-8 pada layout interleaved; **wire v4** menggabungkannya dengan layout columnar. Decoder mendukung wire v1–v4 dan menolak slot kata jika versi header tidak mengizinkannya.
+- Slot kata diaktifkan dengan opsi eksplisit `categorical_words=True`; default tetap OFF agar profil lama tidak berubah.
 - DPT1 juga melipat slot yang nilainya identik di seluruh kemunculan pola menjadi literal template, sehingga nilainya tidak perlu diulang sebagai residual.
 - Keduanya bukan format arsip NCE dan bukan codec ID baru.
 - Reader yang tidak mengenal versi transformasi baru harus menolak payload secara eksplisit.
@@ -106,44 +109,34 @@ Profil ini bukan kualitas semantik. MASTER tidak berarti lebih memahami makna. S
 
 ## 7. Benchmark terakhir yang tersedia
 
-CI terakhir pada Linux x86-64, Python 3.11; korpus diagnostik sintetis dengan target 64 KiB. Seluruh workflow matrix Python 3.10, 3.11, 3.12, dan 3.13 lulus pada [GitHub Actions run 52334772549](https://github.com/FaizunN0/NCE/actions/runs/52334772549). Snapshot hasil 42 kasus disimpan di [drawing_pattern_layouts_20261228.json](../../benchmarks/results/drawing_pattern_layouts_20261228.json).
+CI terakhir pada Linux x86-64, Python 3.11; korpus diagnostik sintetis dengan target 64 KiB. Seluruh workflow matrix Python 3.10, 3.11, 3.12, dan 3.13 lulus pada [GitHub Actions run 52336943088](https://github.com/FaizunN0/NCE/actions/runs/52336943088). Snapshot 84 kasus tersedia di [drawing_pattern_categorical_word_ab_20261228.json](../../benchmarks/results/drawing_pattern_categorical_word_ab_20261228.json).
 
-### 7.1 DPT1 Pattern Canvas: wire v1 dan v2
+### 7.1 DPT1 Pattern Canvas: layout dan categorical-word A/B
 
-Benchmark membandingkan dua layout residual (interleaved dan columnar), tiga profil painter, serta tujuh bentuk korpus: total **42 kasus**. Semua 42 kasus exact round-trip. Pengujian unit juga mencakup slot konstan, template campuran, residual literal, Unicode, checksum, dan penolakan payload rusak.
+Benchmark membandingkan tujuh korpus, tiga profil painter, dua layout residual, dan dua mode categorical words (OFF/ON): total **84 kasus**. Semua 84 kasus exact round-trip. Slot kata diuji untuk token identifier-like UTF-8; opsi ON menghasilkan wire v3/v4 hanya jika template yang dipilih benar-benar memakai slot kata. Opsi OFF tetap menghasilkan wire v1/v2.
 
-Baseline NCE langsung pada tujuh korpus berjumlah 75.516 B. Kandidat Pattern + NCE memakai hasil akhir setelah transformasi dan kompresi dalam NCE; bila transformasi tidak dipilih, biaya langsung NCE dipakai sebagai fallback pada agregat.
+Baseline NCE langsung pada tujuh korpus berjumlah 75.516 B. Angka kandidat adalah hasil lengkap Pattern + inner NCE, dengan fallback langsung NCE bila transformasi tidak dipilih.
 
-| Profil | Layout | NCE langsung | Pattern + NCE | Selisih |
-|---|---|---:|---:|---:|
-| FAST | Interleaved v1 | 75.516 B | 76.557 B | +1.041 B |
-| FAST | Columnar v2 | 75.516 B | 76.441 B | +925 B |
-| BALANCED | Interleaved v1 | 75.516 B | 75.922 B | +406 B |
-| BALANCED | Columnar v2 | 75.516 B | 75.970 B | +454 B |
-| MASTER | Interleaved v1 | 75.516 B | 75.868 B | +352 B |
-| MASTER | Columnar v2 | 75.516 B | 75.921 B | +405 B |
+| Profil | Layout | Words OFF | Words ON |
+|---|---|---:|---:|
+| FAST | Interleaved | 76.557 B (+1.041) | 76.729 B (+1.213) |
+| FAST | Columnar | 76.441 B (+925) | 76.341 B (+825) |
+| BALANCED | Interleaved | 75.922 B (+406) | 76.256 B (+740) |
+| BALANCED | Columnar | 75.970 B (+454) | 76.022 B (+506) |
+| MASTER | Interleaved | 75.868 B (+352) | 76.261 B (+745) |
+| MASTER | Columnar | 75.921 B (+405) | 76.026 B (+510) |
 
-Kolom selisih positif berarti kandidat Drawing + NCE masih lebih besar dari NCE langsung. Kemenangan per korpus: interleaved 3/7 dan columnar 4/7 untuk tiap profil. Namun tidak ada satu pun konfigurasi yang menang secara agregat.
+Angka dalam kurung adalah selisih terhadap NCE langsung; tanda plus berarti kandidat lebih besar. Tidak ada konfigurasi yang menang secara agregat. OFF memberi hasil agregat lebih kecil pada lima dari enam pasangan profil/layout; satu-satunya pengecualian adalah FAST-columnar, yang ON lebih kecil 100 B daripada OFF, tetapi tetap 825 B lebih besar dari baseline.
 
-Rincian korpus yang menang konsisten pada seluruh enam kombinasi profil/layout:
+**Dampak per korpus:**
+- Repeated text dan Python source: kandidat Pattern + NCE lebih kecil dari NCE langsung pada seluruh enam kombinasi OFF maupun ON.
+- CSV: OFF menang pada 3/6 kombinasi; ON menang pada 6/6 dan memperbesar penghematan kandidat pada korpus ini.
+- Multilingual: OFF menghemat 377 B pada semua enam kombinasi; ON masih lebih kecil dari NCE langsung, tetapi hanya menghemat sekitar 150–158 B. Pada mode ON, selector keseluruhan memilih Grammar + NCE sebagai jalur yang lebih kecil.
+- Structured JSONL dan logs: tidak ada kombinasi yang mengalahkan NCE langsung; random selalu fallback langsung.
 
-| Korpus | Jumlah kombinasi yang menang |
-|---|---:|
-| Repeated text | 6/6 |
-| Python source | 6/6 |
-| Multilingual | 6/6 |
-| CSV | 3/6 (columnar saja) |
-| Structured JSONL | 0/6 |
-| Logs | 0/6 |
-| Random | 0/6 |
+Waktu transform total per kelompok berada pada rentang 0,081–0,132 s; peak RSS kelompok sekitar 29,4–30,7 MB. Angka RSS adalah puncak proses terisolasi, bukan alokasi Drawing saja atau kebutuhan RAM minimum perangkat.
 
-Ini menunjukkan Drawing paling menjanjikan pada teks berulang, multilingual, dan source code pada fixture ini. Kemenangan pada sebagian tipe data tidak boleh diekstrapolasi ke dokumen alami lain tanpa korpus independen.
-
-**Invariant slot folding** memindahkan field yang byte-identik di seluruh kemunculan pola ke literal template. Pada benchmark ini, total payload kandidat turun dibanding eksperimen sebelum folding sebesar 83–337 B bergantung profil/layout. Perbaikan itu nyata, tetapi belum cukup untuk melewati baseline NCE.
-
-Waktu transform per profil/layout berada pada rentang 0,041074–0,059906 s. Peak RSS maksimum tiap kelompok sekitar 30,1–30,5 MB pada proses benchmark. RSS adalah puncak proses terisolasi, bukan alokasi Drawing saja dan bukan estimasi minimum RAM perangkat Android.
-
-**Keputusan:** wire v2 dan invariant folding tetap eksperimen. Keduanya valid secara rekonstruksi, tetapi belum layak dipromosikan sebagai peningkatan rasio kompresi dibanding NCE langsung. Selector tetap harus memilih jalur NCE langsung ketika ukuran akhir lebih kecil.
+**Keputusan:** categorical words dipertahankan sebagai opsi eksperimen dan **OFF secara default**. Ia berguna secara terarah untuk CSV, tetapi belum meningkatkan rasio agregat dan memperbesar sebagian korpus lain. Wire v1/v2 tetap menjadi jalur default; v3/v4 hanya dipakai saat opsi diaktifkan dan slot kata terpilih.
 
 ### 7.2 DRW1 adaptive v2
 

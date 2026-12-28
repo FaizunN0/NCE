@@ -70,7 +70,7 @@ Korpus yang dibuat ulang adalah fixture baru dan tidak boleh dianggap identik by
 - [Indeks dokumentasi riset](docs/research/README_ID.md)
 - Source: `nce/experiments/drawing_v1.py` dan `nce/experiments/drawing_pattern_v1.py`
 
-Benchmark terakhir menjalankan 42 kombinasi DPT1 (7 korpus × 3 profil × 2 layout), semuanya exact round-trip. Invariant slot folding memperkecil kandidat 83–337 byte dibanding eksperimen sebelumnya, tetapi enam konfigurasi masih 352–1.041 byte lebih besar daripada NCE langsung. Drawing belum dinyatakan menang dan belum diaktifkan di encoder utama.
+Benchmark terakhir menjalankan 84 kombinasi DPT1 (7 korpus × 3 profil × 2 layout × 2 mode categorical words), semuanya exact round-trip. Mode categorical words tetap OFF secara default: ia memperbaiki hasil CSV, tetapi lima dari enam kelompok agregat lebih baik tanpa fitur tersebut. Dua belas konfigurasi masih 352–1.213 byte lebih besar daripada NCE langsung. Drawing belum diaktifkan di encoder utama.
 
 ## Struktur source
 

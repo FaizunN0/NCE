@@ -7,7 +7,9 @@ This file summarizes user-visible changes. Detailed release notes are in [releas
 - Added the experimental DPT1 columnar residual layout (wire v2), while preserving wire v1 decoding.
 - Added invariant slot folding: repeated byte-identical fields are stored once in template literals rather than repeated residuals.
 - Expanded the Drawing Pattern CI benchmark to 42 cases (seven corpora × three profiles × two layouts); all exact round-trips pass across the four-Python CI matrix.
-- Latest benchmark snapshot is preserved at `benchmarks/results/drawing_pattern_layouts_20261228.json`; on the current fixtures, repeated text, Python source, and multilingual are the most consistent per-corpus wins, while JSONL, logs, and random data do not benefit.
+- Added optional categorical-word slots as DPT1 wire v3/v4; default remains OFF and wire v1/v2 behavior is preserved.
+- Added an 84-case OFF/ON A/B benchmark and stored its full JSON output at `benchmarks/results/drawing_pattern_categorical_word_ab_20261228.json`.
+- The categorical-word option improves CSV candidates but worsens aggregate size in five of six profile/layout groups; it remains experimental and is not enabled by default.
 - Drawing remains experimental and is not connected to the standard NCE archive writer.
 - No archive-format, codec-ID, stable writer, or stable reader change.
 
