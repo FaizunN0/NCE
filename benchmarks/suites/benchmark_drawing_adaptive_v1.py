@@ -42,6 +42,7 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
     selected_rule_counts = [0] * (drawing_v1.MAX_ADAPTIVE_RULES + 1)
     reconstructed = bytearray()
     math_profile_rows = []
+    cost_model_rows = []
     chunks = [raw[i:i + chunk_size] for i in range(0, len(raw), chunk_size)] or [b""]
 
     for block_index, block in enumerate(chunks):
@@ -50,6 +51,7 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
         encode_call_count = 0
         adaptive_report: dict = {}
         encoded_candidates: list[dict] = []
+        chunk_adaptive_transform_ns = 0
 
         def nce_encode(data: bytes) -> bytes:
             nonlocal encode_call_count, baseline_seconds, drawing_inner_seconds
@@ -68,12 +70,14 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
             return payload
 
         def adaptive_drawing_encode(data: bytes) -> bytes | None:
-            nonlocal adaptive_transform_seconds, adaptive_transform_ns, adaptive_report
+            nonlocal adaptive_transform_seconds, adaptive_transform_ns, adaptive_report, chunk_adaptive_transform_ns
             start_ns = time.perf_counter_ns()
             start = time.perf_counter()
             transformed, adaptive_report = drawing_v1.encode_adaptive(data)
             adaptive_transform_seconds += time.perf_counter() - start
-            adaptive_transform_ns += time.perf_counter_ns() - start_ns
+            transform_elapsed_ns = time.perf_counter_ns() - start_ns
+            adaptive_transform_ns += transform_elapsed_ns
+            chunk_adaptive_transform_ns += transform_elapsed_ns
             return transformed
 
         tracemalloc.start()
@@ -129,7 +133,7 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
                 raise SystemExit(f"Drawing + NCE round-trip mismatch: {name}")
             candidate_costs.append(CandidateCost(
                 name="Drawing+NCE", payload_bytes=selection.drawing_candidate_bytes,
-                encode_ns=adaptive_transform_ns + inner_entry["encode_ns"],
+                encode_ns=chunk_adaptive_transform_ns + inner_entry["encode_ns"],
                 decode_ns=drawing_decode_ns, peak_memory_bytes=python_peak,
                 exact_roundtrip=True, complexity_rank=1,
             ))
@@ -138,6 +142,18 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
 
         frontier_names = [item.name for item in pareto_frontier(candidate_costs)]
         math_preferred = choose_candidate(candidate_costs)
+        cost_model_rows.append({
+            "chunk_index": block_index,
+            "pareto_frontier_candidates": frontier_names,
+            "mathematical_preference": math_preferred.name,
+            "selector_choice": "Drawing+NCE" if selection.drawing_selected else "NCE",
+            "preference_matches_selector": math_preferred.name == ("Drawing+NCE" if selection.drawing_selected else "NCE"),
+            "candidate_costs": [{
+                "name": item.name, "payload_bytes": item.payload_bytes,
+                "encode_ns": item.encode_ns, "decode_ns": item.decode_ns,
+                "peak_memory_bytes_upper_bound": item.peak_memory_bytes,
+            } for item in candidate_costs],
+        })
         restored = drawing_restored if selection.drawing_selected else direct_restored
         if restored != block:
             raise SystemExit(f"hybrid selected-output round-trip mismatch: {name}")
@@ -162,12 +178,7 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
         "additional_saved_percent": round(saved_bytes * 100 / baseline_bytes, 4) if baseline_bytes else 0.0,
         "exact_roundtrip": True,
         "math_profile_by_chunk": math_profile_rows,
-        "cost_model": {
-            "pareto_frontier_candidates": frontier_names,
-            "mathematical_preference": math_preferred.name,
-            "selector_choice": "Drawing+NCE" if selection.drawing_selected else "NCE",
-            "preference_matches_selector": math_preferred.name == ("Drawing+NCE" if selection.drawing_selected else "NCE"),
-        },
+        "cost_model_by_chunk": cost_model_rows,
         "adaptive_rule_budget_size_sums": budget_size_sums,
         "selected_rule_count_distribution": selected_rule_counts,
         "max_python_tracemalloc_peak_bytes_per_chunk": max_python_peak,
