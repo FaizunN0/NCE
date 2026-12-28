@@ -168,7 +168,7 @@ def main() -> int:
                 check=True, capture_output=True, text=True,
                 env={**os.environ, "PYTHONHASHSEED": "0"},
             )
-            rows.append(json.loads(proc.stdout.strip().splitlines()[-1]))
+                rows.append(json.loads(proc.stdout.strip().splitlines()[-1]))
 
     summaries = []
     for profile in profiles:
@@ -177,22 +177,33 @@ def main() -> int:
                 row for row in rows
                 if row["profile"] == profile and row["layout"] == layout
             ]
+            if len(subset) != len(CORPORA):
+                raise SystemExit(
+                    f"incomplete benchmark group: profile={profile}, layout={layout}, "
+                    f"expected={len(CORPORA)}, actual={len(subset)}"
+                )
             summaries.append({
                 "profile": profile,
                 "layout": layout,
                 "corpora": len(subset),
-            "exact_roundtrip_cases": sum(row["roundtrip_exact"] for row in subset),
-            "direct_nce_bytes": sum(row["direct_nce_bytes"] for row in subset),
-            "pattern_candidate_bytes": sum(
-                row["pattern_drawing_candidate_bytes"] or row["direct_nce_bytes"]
-                for row in subset
-            ),
-            "pattern_saved_vs_direct_bytes": sum(row["pattern_saved_vs_direct_bytes"] for row in subset),
-            "pattern_winning_corpora": sum(
-                row["selected_route"] == "Pattern+NCE" for row in subset
-            ),
-            "pattern_transform_seconds": round(sum(row["encode_seconds"]["pattern_transform"] for row in subset), 6),
-                "peak_rss_max_bytes": max(row["process_peak_rss_bytes"] for row in subset),
+                "exact_roundtrip_cases": sum(row["roundtrip_exact"] for row in subset),
+                "direct_nce_bytes": sum(row["direct_nce_bytes"] for row in subset),
+                "pattern_candidate_bytes": sum(
+                    row["pattern_drawing_candidate_bytes"] or row["direct_nce_bytes"]
+                    for row in subset
+                ),
+                "pattern_saved_vs_direct_bytes": sum(
+                    row["pattern_saved_vs_direct_bytes"] for row in subset
+                ),
+                "pattern_winning_corpora": sum(
+                    row["selected_route"] == "Pattern+NCE" for row in subset
+                ),
+                "pattern_transform_seconds": round(
+                    sum(row["encode_seconds"]["pattern_transform"] for row in subset), 6
+                ),
+                "peak_rss_max_bytes": max(
+                    row["process_peak_rss_bytes"] for row in subset
+                ),
             })
 
     report = {
