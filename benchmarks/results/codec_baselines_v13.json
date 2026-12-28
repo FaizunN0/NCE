@@ -1,0 +1,38 @@
+[
+  {
+    "corpus": "varied_sentences_5MiB.txt",
+    "raw_bytes": 5242594,
+    "nce_archive_bytes": 157901,
+    "zlib9_bytes": 426912,
+    "bzip2_9_bytes": 168822,
+    "lzma9_bytes": 285172,
+    "nce_saving_percent": 96.99,
+    "zlib9_comparison_percent": 63.01,
+    "bzip2_9_comparison_percent": 6.47,
+    "lzma9_comparison_percent": 44.63
+  },
+  {
+    "corpus": "synthetic_jsonl_5MiB.jsonl",
+    "raw_bytes": 5243023,
+    "nce_archive_bytes": 299911,
+    "zlib9_bytes": 452360,
+    "bzip2_9_bytes": 265610,
+    "lzma9_bytes": 343664,
+    "nce_saving_percent": 94.28,
+    "zlib9_comparison_percent": 33.7,
+    "bzip2_9_comparison_percent": -12.91,
+    "lzma9_comparison_percent": 12.73
+  },
+  {
+    "corpus": "synthetic_markdown_5MiB.md",
+    "raw_bytes": 5243072,
+    "nce_archive_bytes": 207514,
+    "zlib9_bytes": 242884,
+    "bzip2_9_bytes": 177652,
+    "lzma9_bytes": 199680,
+    "nce_saving_percent": 96.04,
+    "zlib9_comparison_percent": 14.56,
+    "bzip2_9_comparison_percent": -16.81,
+    "lzma9_comparison_percent": -3.92
+  }
+]

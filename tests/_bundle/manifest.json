@@ -6,7 +6,7 @@
       "integration_archive_test_v13.part02.b64"
     ],
     "target": "tests/integration/archive/test_v13.py",
-    "sha256": "633f3a45e808445e0b3b57a7c470bd831177d505437faa149af77062b6d3f82d"
+    "sha256": "1c556a62195f919b20ac928c2a0667632956290761c0cf9641b9a87a30d31ce8"
   },
   {
     "bundle_files": [
@@ -63,5 +63,12 @@
     ],
     "target": "tests/unit/test_v14_context_predictor.py",
     "sha256": "9170986b56bbd75161f912089aa80e82e4413cea9a2d42672a4eeea93b32e450"
+  },
+  {
+    "bundle_files": [
+      "NCE_V12_Compat_Codec2_4KiB.nce.gz.b64"
+    ],
+    "target": "compat/v12/NCE_V12_Compat_Codec2_4KiB.nce",
+    "sha256": "98c1e4967555691b1dd43d2d77a74b7756e7804bbc1fe01b5699be6c6675e114"
   }
 ]

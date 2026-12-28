@@ -70,6 +70,11 @@ def write_zip(folder: Path, target: Path) -> None:
                         compresslevel=9)
 
 
+def make_zip(folder: Path, path: Path) -> None:
+    """Public, deterministic ZIP writer retained for test/downstream compatibility."""
+    write_zip(folder, path)
+
+
 def build(output: Path) -> list[Path]:
     output.mkdir(parents=True, exist_ok=True)
     results = []
@@ -81,7 +86,7 @@ def build(output: Path) -> list[Path]:
         copy_edition(folder, edition)
         target = output / f"NCE_v{VERSION}_{label}.zip"
         target.unlink(missing_ok=True)
-        write_zip(folder, target)
+        make_zip(folder, target)
         results.append(target)
     return results
 
