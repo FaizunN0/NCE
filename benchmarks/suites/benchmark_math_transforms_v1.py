@@ -30,7 +30,7 @@ from benchmarks.suites.benchmark_drawing_v1 import _decode_best
 from nce_engine_v13 import _compress_chunk_worker
 
 
-def _make_transform_specs(timings: dict, transform_data: dict) -> list[TransformSpec]:
+def _make_transform_specs(timings: dict, transform_data: dict, *, context_sweep: bool = False) -> list[TransformSpec]:
     def delta(order: int):
         name = f"Delta{order}"
 
@@ -57,34 +57,55 @@ def _make_transform_specs(timings: dict, transform_data: dict) -> list[Transform
     def drawing_decode(data: bytes, size: int):
         return drawing_v1.decode(data, size)
 
-    def context(order: int):
-        name = f"Context{order}"
+    def context(order: int, *, min_seen: int | None = None, confidence_pct: int | None = None, name: str | None = None):
+        label = name or f"Context{order}"
 
         def encode(raw: bytes):
             started = time.perf_counter_ns()
-            result = context_predictor_transform_v1.encode(raw, order=order)
-            timings[name] = time.perf_counter_ns() - started
-            transform_data[name] = result
+            result = context_predictor_transform_v1.encode_with_params(
+                raw, order=order, min_seen=min_seen, confidence_pct=confidence_pct
+            )
+            timings[label] = time.perf_counter_ns() - started
+            transform_data[label] = result
             return result
 
         def decode(data: bytes, size: int):
-            return context_predictor_transform_v1.decode(data, order=order, expected_size=size)
+            return context_predictor_transform_v1.decode_with_params(
+                data, order=order, expected_size=size,
+                min_seen=min_seen, confidence_pct=confidence_pct,
+            )
 
+        # Parameterized predictor streams need additional metadata beyond the
+        # four-byte intermediate length; this estimate counts eight bytes total.
+        descriptor = 8 if min_seen is not None or confidence_pct is not None else 4
         return TransformSpec(
-            name, encode, decode, descriptor_bytes=4,
+            label, encode, decode, descriptor_bytes=descriptor,
             complexity_rank=3 + order,
         )
 
-    return [
+    specs = [
         delta(1),
         delta(2),
         TransformSpec("Drawing", drawing_encode, drawing_decode, descriptor_bytes=4, complexity_rank=3),
         context(1),
         context(2),
     ]
+    if context_sweep:
+        parameter_grid = (
+            (1, 1, 60), (1, 1, 75), (1, 2, 70),
+            (1, 2, 90), (1, 4, 80), (1, 4, 95),
+            (2, 2, 60), (2, 2, 80), (2, 4, 60),
+            (2, 4, 90), (2, 8, 70), (2, 8, 95),
+        )
+        for order, min_seen, confidence_pct in parameter_grid:
+            label = f"Context{order}_m{min_seen}_c{confidence_pct}"
+            specs.append(context(
+                order, min_seen=min_seen, confidence_pct=confidence_pct, name=label
+            ))
+    return specs
 
 
-def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
+def run_case(name: str, raw: bytes, chunk_size: int, *, context_sweep: bool = False) -> dict:
     strategy_payload_bytes = Counter()
     strategy_wins = Counter()
     strategy_encode_ns = Counter()
@@ -106,7 +127,7 @@ def run_case(name: str, raw: bytes, chunk_size: int) -> dict:
         active_name = "NCE"
         encode_records: dict[str, dict] = {}
 
-        specs = _make_transform_specs(transform_timings, transform_data)
+        specs = _make_transform_specs(transform_timings, transform_data, context_sweep=context_sweep)
 
         def nce_encode(data: bytes) -> bytes:
             started = time.perf_counter_ns()
@@ -308,6 +329,7 @@ def main() -> int:
     parser.add_argument("--generated-only", action="store_true")
     parser.add_argument("--self-test", action="store_true")
     parser.add_argument("--large-self-test", action="store_true", help="include 256 KiB deterministic test corpora")
+    parser.add_argument("--context-sweep", action="store_true", help="test a bounded order-1/order-2 parameter grid")
     args = parser.parse_args()
 
     try:
@@ -319,7 +341,7 @@ def main() -> int:
 
     corpora = _corpora(args.root.resolve(), args.include_generated, args.generated_only, args.self_test, args.large_self_test)
     rows = [
-        run_case(name, raw, chunk_size)
+        run_case(name, raw, chunk_size, context_sweep=args.context_sweep)
         for name, raw in corpora
         for chunk_size in chunk_sizes
     ]
@@ -333,6 +355,7 @@ def main() -> int:
             "Drawing": "Adaptive reversible surface-token and grammar transform.",
             "Context1": "Online order-1 XOR predictor with a 1 MiB input cap.",
             "Context2": "Online order-2 XOR predictor with a 64 KiB input cap due to dictionary memory growth.",
+            "context_sweep": "Optional bounded grid of min_seen/confidence thresholds; parameterized candidates include 8 descriptor bytes in the cost model.",
         },
         "descriptor_overhead_bytes": 4,
         "memory_note": "tracemalloc is a Python allocation upper bound for the combined candidate search, not process RSS or native allocator usage.",
