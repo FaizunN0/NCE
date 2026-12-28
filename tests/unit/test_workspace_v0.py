@@ -164,6 +164,32 @@ class WorkspaceV0Tests(unittest.TestCase):
         with self.assertRaises(WorkspaceError):
             _validate_manifest(file_parent)
 
+    def test_unpack_refuses_existing_symlink_directory(self):
+        if not hasattr(os, "symlink"):
+            self.skipTest("symlinks are not available")
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "project"
+            (source / "nested").mkdir(parents=True)
+            (source / "nested" / "file.txt").write_text("archive content", encoding="utf-8")
+            archive = root / "project.nce"
+            pack(source, archive, chunk_size=4096)
+
+            destination = root / "restore"
+            output_root = destination / "project"
+            output_root.mkdir(parents=True)
+            outside = root / "outside"
+            outside.mkdir()
+            try:
+                (output_root / "nested").symlink_to(outside, target_is_directory=True)
+            except (OSError, NotImplementedError):
+                self.skipTest("symlink creation is not permitted")
+
+            with WorkspaceReader(archive) as reader:
+                with self.assertRaises(WorkspaceError):
+                    reader.unpack(destination, overwrite=True)
+            self.assertFalse((outside / "file.txt").exists())
+
     def test_unpack_failure_does_not_publish_partial_directory(self):
         with tempfile.TemporaryDirectory() as temporary:
             root = Path(temporary)
