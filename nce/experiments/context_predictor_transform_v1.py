@@ -37,10 +37,16 @@ def _validate(data: bytes | bytearray | memoryview, *, order: int) -> bytes:
 
 def encode(data: bytes | bytearray | memoryview, *, order: int = 1) -> bytes | None:
     """Return an exact context-prediction residual or None above the order cap."""
-    raw = _validate(data, order=order)
+    raw = bytes(data)
     if order == 1:
+        if len(raw) > MAX_ORDER1_INPUT_BYTES:
+            return None
         return _research.order1_encode(raw, ORDER1_MIN_SEEN, ORDER1_CONFIDENCE_PCT)
-    return _research.order2_encode(raw, ORDER2_MIN_SEEN, ORDER2_CONFIDENCE_PCT)
+    if order == 2:
+        if len(raw) > MAX_ORDER2_INPUT_BYTES:
+            return None
+        return _research.order2_encode(raw, ORDER2_MIN_SEEN, ORDER2_CONFIDENCE_PCT)
+    raise ContextTransformError("order must be 1 or 2")
 
 
 def decode(
