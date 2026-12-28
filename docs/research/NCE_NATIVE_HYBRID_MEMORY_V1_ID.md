@@ -44,3 +44,8 @@ Approximate reduction for these two LZHF workspaces only (excluding the symbol a
 | 4 MiB | 20 MiB | 12 MiB | 8 MiB |
 
 These figures are allocation-size arithmetic, not measured process RSS. Unit tests cover empty/short inputs, repeated text, deterministic high-entropy input, and a 65,535-byte match-distance boundary. The full worker benchmark remains the authority for observed peak RSS and archive-size preservation.
+
+
+## 7. Corpus-based hybrid winner sweep
+
+The new benchmark suite packs seven deterministic corpus types through the actual NCEWriter worker: repeated prose, structured JSONL, CSV, generated Python source, logs, multilingual UTF-8, and deterministic random bytes. Each corpus runs in a fresh process and records the selected codec ID/name, selected payload size, final NCE archive size, encode/decode time, SHA-256, exact round-trip, archive verification, and process peak RSS. This is intended to expose which native path actually wins on each data shape; it does not assume NCB1 should win every corpus.

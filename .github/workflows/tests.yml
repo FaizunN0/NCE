@@ -98,3 +98,10 @@ jobs:
           python -B benchmarks/suites/benchmark_hybrid_memory_v2.py --size 1048576 --output /tmp/nce-hybrid-memory-v2.json
           python -B -c "import json; d=json.load(open('/tmp/nce-hybrid-memory-v2.json', encoding='utf-8')); c=d['comparison']; assert c['exact_roundtrip_both']; assert c['same_source_and_restored_sha256']; assert c['same_archive_bytes']; assert c['same_selected_chunk_codecs']; assert d['legacy']['process_peak_rss_bytes'] and d['memory_bounded']['process_peak_rss_bytes']"
 
+      - name: Sweep actual hybrid codec winners across data types
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B benchmarks/suites/benchmark_hybrid_codecs_v1.py --size 262144 --output /tmp/nce-hybrid-codecs-v1.json
+          python -B -c "import json; d=json.load(open('/tmp/nce-hybrid-codecs-v1.json', encoding='utf-8')); s=d['summary']; assert s['case_count'] == 7; assert s['exact_roundtrip_cases'] == 7; assert s['verified_cases'] == 7"
+
+
