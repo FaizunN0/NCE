@@ -1,4 +1,4 @@
-#include "nce_lzss_v14.h"
+#include "../nce_lzss_v14.h"
 #include <stdint.h>
 #include <stdlib.h>
 #include <string.h>
