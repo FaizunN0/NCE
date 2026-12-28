@@ -40,7 +40,7 @@ Ini lebih sehat daripada mengejar rasio saja: kompresi yang hanya menghemat sedi
 
 ## 4. Integrasi dengan Drawing, Delta, dan Hybrid
 
-Math Model saat ini bersifat pengukur, bukan pemutus strategi. Drawing dan NCE masih diuji dengan membandingkan payload lengkap. Tahap berikutnya dapat menggunakan statistik H0/H1 untuk mengurutkan percobaan, tetapi statistik tidak boleh meniadakan baseline atau mengubah keputusan akhir berdasarkan dugaan.
+Math Model menghitung statistik dan mencatat biaya kandidat, tetapi tidak boleh menjadikan H0/H1 sebagai jaminan ukuran akhir. Drawing, Delta1/Delta2, dan NCE diuji dengan membandingkan payload lengkap. Selector multi-transform hanya memilih transform bila payload sesudah NCE plus descriptor benar-benar lebih kecil. Statistik H0/H1 dapat mengurutkan percobaan pada tahap lanjut, tetapi tidak boleh meniadakan baseline atau mengubah keputusan akhir berdasarkan dugaan.
 
 Selector final nantinya harus mempertimbangkan descriptor, metadata, checksum, indeks, kamus lintas chunk, biaya dekompresi, dan kebutuhan RAM. Ukuran data transformasi saja bukan biaya final.
 
