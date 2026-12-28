@@ -31,3 +31,7 @@ jobs:
         run: |
           python -B nce.py --help
           python -B -m nce --help
+      - name: Smoke-test Drawing benchmark harness
+        run: |
+          python -B benchmarks/suites/benchmark_drawing_v1.py --output /tmp/nce-drawing-v1-smoke.json
+          python -B -c "import json; p='/tmp/nce-drawing-v1-smoke.json'; d=json.load(open(p, encoding='utf-8')); assert d['summary']['corpora'] >= 1; assert d['summary']['exact_roundtrips'] == d['summary']['corpora']"
