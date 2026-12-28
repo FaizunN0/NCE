@@ -45,7 +45,7 @@ Untuk file root tunggal, perintah ini mengembalikan file ke folder output dengan
 - `--chunk-size`: 4 KiB hingga 4 MiB; default 64 KiB.
 - `--workers`: 1 hingga 32; default 1.
 - `--codec-backend`: `auto`, `native`, atau `python`.
-- `--overwrite`: mengizinkan penggantian output yang sudah ada. Pada directory unpack, mode overwrite saat ini melakukan merge dan tidak menghapus file ekstra yang sudah ada.
+- `--overwrite`: mengizinkan penggantian output file. Pada directory unpack ke folder yang sudah ada, mode overwrite melakukan merge dan tidak menghapus file ekstra yang sudah ada. Merge overwrite belum transaksional; tanpa overwrite, folder dipulihkan di staging lalu dipublikasikan setelah verifikasi selesai.
 
 ## Batas Workspace v0
 
