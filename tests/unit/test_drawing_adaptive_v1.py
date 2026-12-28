@@ -49,7 +49,7 @@ class DrawingAdaptiveTests(unittest.TestCase):
 
     def test_extended_grammar_uses_v2_and_roundtrips(self):
         words = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
-        raw = ((words + ".\\n") * 200).encode("utf-8")
+        raw = ((words + ".\n") * 200).encode("utf-8")
         payload = drawing_v1.encode(raw, max_rules=drawing_v1.MAX_ADAPTIVE_RULES)
         self.assertIsNotNone(payload)
         fields = drawing_v1._HEADER.unpack_from(payload)
@@ -59,7 +59,7 @@ class DrawingAdaptiveTests(unittest.TestCase):
 
     def test_v1_header_cannot_claim_extended_rule_count(self):
         words = "alpha beta gamma delta epsilon zeta eta theta iota kappa lambda mu"
-        raw = ((words + ".\\n") * 200).encode("utf-8")
+        raw = ((words + ".\n") * 200).encode("utf-8")
         payload = drawing_v1.encode(raw, max_rules=drawing_v1.MAX_ADAPTIVE_RULES)
         self.assertIsNotNone(payload)
         broken = bytearray(payload)
