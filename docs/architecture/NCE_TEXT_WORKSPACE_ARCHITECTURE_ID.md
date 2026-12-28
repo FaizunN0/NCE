@@ -1,93 +1,83 @@
 # NCE Workspace — Kontainer Arsip Native NCE
 
-**Status:** spesifikasi arsitektur tahap teks. Belum menjadi implementasi writer/reader. Workspace di sini berarti file arsip atau pohon direktori yang dikelola engine NCE, bukan IDE atau workspace coding.
+**Status:** prototipe eksperimental v0 tersedia di `nce/experiments/workspace_v0.py`. Prototipe memakai `NCEWriter`/`NCEReader` dan kontainer NCE yang sudah ada, dengan satu manifest khusus untuk struktur file/folder. Belum terintegrasi CLI/TUI atau public API `nce`, belum stabil sebagai format rilis, dan belum menyimpan semua metadata sistem file.
 
 ## 1. Definisi produk
 
-NCE Workspace adalah kontainer arsip milik NCE. Dari sisi penggunaan, ia memenuhi alur seperti ZIP:
+NCE Workspace adalah arsip native NCE. Dari sisi penggunaan, ia memenuhi alur seperti ZIP: pengguna memilih satu file atau root folder, mengemasnya menjadi satu file arsip, melihat daftar isi, memverifikasi, mengekstrak satu file, atau memulihkan seluruh pohon direktori.
 
-- pengguna memilih satu file atau satu root folder;
-- NCE mengemas struktur file dan folder ke satu kontainer native NCE;
-- pengguna dapat melihat daftar isi tanpa mengekstrak semuanya;
-- NCE dapat memverifikasi, membaca, dan mengembalikan struktur serta byte file asli.
+Perbedaannya, kontainer biner dan payload adalah milik NCE. Software yang hanya memahami ZIP tidak otomatis dapat membaca NCE Workspace. Aplikasi harus memakai engine NCE dan reader Workspace yang memahami manifestnya.
 
-Perbedaannya, format kontainer, indeks, metadata codec, dan pipeline kompresinya bukan ZIP. Software yang hanya memahami ZIP tidak otomatis dapat membaca NCE Workspace. Aplikasi harus memakai engine NCE melalui CLI, library, atau API yang kompatibel.
+Workspace bukan IDE atau ruang kerja coding. Workspace berarti satu file kontainer yang dapat mewakili sebuah file sumber atau satu pohon folder.
 
 ## 2. Engine sebagai decoder/runtime
 
-Kontainer menyimpan data dan deklarasi format; engine NCE memahami cara membacanya. Engine memuat:
+Kontainer NCE menyimpan byte dan metadata; engine NCE memahami header/index/chunk dan codec. Workspace menambahkan satu lapisan interpretasi struktur folder di atas object API NCE.
 
-- parser header, manifest, index, dan footer;
-- registry codec serta transform ID;
-- decoder untuk semua versi format yang didukung;
-- pemeriksaan hash, ukuran, CRC/checksum, dan batas resource;
-- API list/read/verify/unpack.
+File arsip tidak berjalan sendiri. Ia membutuhkan engine NCE yang kompatibel, sama seperti format data khusus membutuhkan aplikasi atau library pembacanya. Aplikasi lain dapat menggunakan engine resmi sebagai dependency.
 
-File .nce tidak berjalan sendiri. Ia membutuhkan engine NCE yang kompatibel, sama seperti suatu format data khusus membutuhkan aplikasi atau library pembacanya. Aplikasi lain boleh memakai engine resmi sebagai dependency tanpa perlu mengimplementasikan codec sendiri.
+**Catatan keamanan:** format proprietary dan kebutuhan engine menciptakan kompatibilitas khusus, bukan kerahasiaan kriptografis. Jika format atau source engine tersedia, pihak lain secara teori dapat mempelajari dan membuat reader alternatif. Jangan memakai ketidakumuman format sebagai pengganti enkripsi. Bila kerahasiaan dibutuhkan, rancang enkripsi authenticated terpisah dengan kunci pengguna.
 
-**Catatan keamanan:** format proprietary dan kebutuhan engine menciptakan kompatibilitas khusus, bukan kerahasiaan kriptografis. Jika struktur format atau source engine tersedia, pihak lain secara teori dapat mempelajari atau membuat reader alternatif. Jangan memakai ketidakumuman format sebagai pengganti enkripsi. Bila kerahasiaan dibutuhkan, rancang enkripsi authenticated terpisah dengan kunci pengguna; kompresi dan enkripsi adalah dua lapisan berbeda.
+## 3. Model data Workspace v0
 
-## 3. Model input dan output
+NCE sudah memiliki kontainer biner, index chunk, payload, dan object API. Workspace v0 tidak membuat header/chunk format kedua. Ia menyimpan satu objek manifest khusus di dalam arsip NCE:
 
-Input:
+- **Manifest object:** object ID tetap berupa UUID 32-hex sesuai kontrak NCE; nama logis `NCE_WORKSPACE_MANIFEST_V0`.
+- **Root descriptor:** jenis root (`file` atau `directory`) dan nama root.
+- **Directory entries:** relative path folder, termasuk folder kosong.
+- **File entries:** relative path, object ID NCE, ukuran asli, dan SHA-256.
+- **File objects:** setiap file sumber disimpan sebagai objek NCE melalui `NCEWriter.add_file()`; metadata object menyimpan versi Workspace dan relative path.
+- **Manifest JSON:** ditulis sebagai objek NCE melalui `NCEWriter.add_bytes()`, dengan batas ukuran 16 MiB dan batas jumlah entri.
 
-- satu file biasa;
-- satu root directory beserta subfolder;
-- kumpulan path yang dipilih pengguna, jika CLI kelak mendukung mode multi-input.
+NCEReader biasa dapat membaca objek arsip. `WorkspaceReader` menafsirkan manifest tersebut sebagai pohon direktori. Software ZIP biasa tidak memahami kontainer atau manifest NCE.
 
-Output utama:
+**Batas v0:** hanya regular file dan directory; symlink dan entry non-regular ditolak. Permission, timestamp, hardlink, sparse files, extended attributes, alternate streams, dan metadata platform khusus belum dipertahankan.
 
-- satu file kontainer native NCE (ekstensi akhir ditetapkan saat format stabil);
-- opsional folder kerja sementara untuk cache/index, bukan syarat agar arsip dapat dibuka.
+## 4. Alur pack prototipe
 
-Ketika dibuka oleh engine NCE, kontainer ditampilkan seperti pohon direktori virtual. Pengguna dapat men-list isi, mengekstrak satu file, mengekstrak semua, atau memverifikasi arsip.
+1. Validasi input root dan tolak symlink/non-regular entry.
+2. Telusuri folder secara deterministik; simpan relative path POSIX yang dinormalisasi.
+3. Hash setiap file secara streaming.
+4. Tambahkan tiap file sebagai objek NCE melalui `NCEWriter.add_file()`.
+5. Buat manifest yang menghubungkan relative path ke object ID, ukuran, dan SHA-256.
+6. Simpan manifest sebagai objek NCE khusus.
+7. Finalisasi arsip sementara, buka kembali, lalu jalankan verifikasi NCE dan validasi hash setiap file.
+8. Publikasikan arsip yang sudah lolos verifikasi tanpa overwrite diam-diam.
 
-## 4. Model kontainer konseptual
+NCEWriter tetap bertanggung jawab atas chunking, kompresi, deduplikasi, dan penyimpanan objek. Drawing/Delta/Context belum dipaksakan masuk ke writer. Transform baru hanya boleh masuk setelah format descriptor dan decoder-nya stabil serta terbukti mengurangi biaya lengkap.
 
-Arsip memiliki bagian-bagian berikut. Ukuran field, endian, magic final, dan versi format belum dibekukan:
+## 5. Alur list, verify, extract, unpack
 
-- **Header:** magic, versi kontainer, flags/fitur wajib, panjang header, lokasi manifest/index/footer, dan checksum header.
-- **Manifest:** root name, entri direktori dan file, relative path, tipe entri, ukuran asli 64-bit, metadata yang didukung, urutan chunk, dan hash file.
-- **Chunk index:** ID chunk, content hash, ukuran asli, ukuran payload, offset, codec ID, transform ID/version, parameter, serta checksum.
-- **Payload area:** byte RAW atau byte hasil pipeline NCE. Codec dan transform harus tercatat eksplisit; reader tidak boleh menebak dari isi payload.
-- **Footer:** index akhir, panjang arsip yang tervalidasi, checksum metadata, dan/atau pointer untuk recovery/listing.
+API eksperimen yang sudah tersedia:
 
-Header dan footer dirancang agar engine bisa menemukan manifest tanpa harus membaca seluruh payload. Manifest harus dibatasi ukuran dan jumlah entrinya agar file korup tidak memicu alokasi RAM tak terkendali.
+- `WorkspaceReader.list_entries()`: baca entri file dan direktori dari manifest tanpa mengekstrak payload.
+- `WorkspaceReader.verify()`: jalankan verifikasi NCE, lalu hash ulang file dengan `read_range()` per blok.
+- `WorkspaceReader.extract_file(path, destination)`: ekstrak satu file ke lokasi sementara; validasi ukuran dan SHA-256 sebelum penempatan akhir.
+- `WorkspaceReader.unpack(destination)`: bangun kembali root file/folder termasuk folder kosong.
 
-## 5. Kompresi dan identitas data
+API tersebut berada di modul eksperimen, belum terhubung ke CLI/TUI atau public API `nce`. File di-hash dan diekstrak secara streaming; manifest dibaca sebagai satu objek dengan batas ukuran.
 
-Pipeline teks dapat mencoba codec NCE serta transform reversibel seperti Drawing, Delta1, Delta2, dan model lain yang kelak terbukti. Setiap chunk memiliki satu strategi yang eksplisit. Selector membandingkan seluruh biaya candidate, termasuk descriptor dan metadata yang benar-benar akan diserialisasi.
+## 6. Skala besar dan resource
 
-Aturan wajib:
+Target puluhan GB harus dicapai lewat streaming, bukan dengan memuat keseluruhan arsip ke RAM:
 
-1. RAW/NCE langsung selalu menjadi fallback.
-2. Transform hanya dipilih bila byte hasil akhirnya lebih kecil atau bila mode pengguna secara eksplisit memilih strategi lain.
-3. Semua strategi harus memiliki decoder dan tes round-trip sebelum masuk registry arsip.
-4. Hash SHA-256 chunk dan file memvalidasi identitas konten; checksum cepat dapat dipakai untuk deteksi kerusakan selama streaming.
-5. Deduplikasi menggabungkan chunk yang byte-nya identik; ia tidak menghilangkan perbedaan informasi.
-6. Model dictionary lintas chunk hanya boleh dipakai bila model itu disimpan/diidentifikasi dengan benar dan random access serta pemulihan tetap mungkin.
+- NCEWriter membaca setiap file sebagai chunk;
+- hashing dan verifikasi menggunakan blok terbatas;
+- manifest memiliki batas ukuran dan jumlah entri;
+- jumlah worker dan ukuran chunk dibatasi;
+- ekstraksi menulis file sementara sebelum verifikasi dan rename.
 
-## 6. Skala besar dan streaming
-
-Target puluhan GB dicapai melalui streaming, bukan menampung seluruh data di RAM:
-
-- baca satu chunk atau sejumlah kecil chunk per worker;
-- hash, analisis, kompres, dan tulis secara bertahap;
-- simpan offset/chunk index untuk listing dan random access;
-- batasi antrean worker, buffer, candidate count, dan RAM maksimum;
-- dekompresi secara streaming ke file sementara, kemudian verifikasi ukuran dan SHA-256 sebelum rename final.
-
-Ukuran chunk memengaruhi rasio, RAM, waktu, indeks, dan random access. Ukuran final harus dipilih dari benchmark beberapa ukuran file dan chunk, bukan asumsi tunggal.
+Ukuran chunk memengaruhi rasio, RAM, waktu, indeks, dan random access. Nilai final harus berasal dari benchmark lebih banyak ukuran file dan chunk. Prototipe v0 belum membuktikan performa pada direktori puluhan GB; pengujian itu masih menjadi gerbang berikutnya.
 
 ## 7. Keamanan pack dan unpack
 
-Engine harus menolak path absolut, komponen '..', drive prefix yang tidak sesuai, nama duplikat setelah normalisasi, offset/length overflow, chunk overlap yang ilegal, referensi chunk tak dikenal, codec ID tak dikenal, dan manifest yang melampaui batas.
+Implementasi menolak path absolut, drive prefix, komponen '..', backslash ambigu, nama duplikat setelah normalisasi, object ID yang tidak sesuai kontrak UUID NCE, symlink, dan file non-regular.
 
-Unpack tidak boleh mengikuti symlink dari arsip keluar dari root tujuan. Jangan overwrite diam-diam. Tulis ke file sementara di root target, validasi, lalu rename. Bila terjadi kegagalan, jangan meninggalkan file seolah-olah sudah selesai dipulihkan.
+Unpack tidak boleh mengikuti symlink dari arsip keluar dari root tujuan. Overwrite harus eksplisit. File diekstrak ke lokasi sementara, lalu ukuran dan SHA-256 diperiksa sebelum penempatan. Pengujian terhadap arsip korup, crash, disk penuh, race filesystem, dan semua kasus path berbahaya perlu diperluas sebelum rilis.
 
-## 8. API / CLI konseptual
+## 8. API / CLI yang dituju
 
-Contoh bentuk perintah; nama akhir belum dibekukan:
+Bentuk perintah konseptual; belum dihubungkan ke CLI:
 
     nce pack ./folder-sumber -o arsip.nce
     nce pack ./dokumen.txt -o dokumen.nce
@@ -96,17 +86,16 @@ Contoh bentuk perintah; nama akhir belum dibekukan:
     nce unpack arsip.nce -o ./hasil
     nce extract arsip.nce path/di/dalam/file.txt -o ./tujuan
 
-Library NCE nantinya menyediakan API ekuivalen agar GUI/TUI dan aplikasi lain dapat memakai engine yang sama.
+Library NCE nantinya menyediakan API ekuivalen agar TUI/GUI dan aplikasi lain menggunakan engine yang sama.
 
 ## 9. Tahapan rilis
 
-1. Matangkan transform teks, selector, dan benchmark korpus natural.
-2. Bekukan registry codec/transform dan kontrak decoder.
-3. Implementasikan kontainer single-file streaming minimal.
-4. Tambahkan directory manifest, safe path, empty directories, dan metadata terbatas.
-5. Tambahkan deduplikasi chunk dan random access.
-6. Bangun list, verify, unpack, extract, dan tes recovery.
-7. Uji arsip besar dengan RSS terukur, proses terputus, disk penuh, dan data rusak.
-8. Setelah teks dan format arsip stabil, evaluasi multimodal sebagai tipe payload/codec baru tanpa merusak kompatibilitas teks.
+1. Matangkan codec teks, selector, dan pengujian korpus yang lebih representatif.
+2. Uji Workspace v0 pada single file, folder, file kosong, Unicode, folder kosong, dan binary.
+3. Perkuat validasi manifest, batas resource, serta uji arsip rusak dan path berbahaya.
+4. Ukur RSS/waktu pada pohon direktori besar dan uji proses terhenti/disk penuh.
+5. Integrasikan list/verify/unpack/extract ke CLI setelah API stabil.
+6. Pertimbangkan metadata filesystem tambahan dan deduplikasi lintas-file.
+7. Setelah teks serta pemulihan direktori stabil, evaluasi multimodal sebagai payload baru tanpa merusak kompatibilitas teks.
 
-**Tidak ada multimodal pada tahap ini.** Prioritasnya adalah arsip teks native yang efisien, aman, kompatibel, dan dapat memulihkan byte asli.
+**Multimodal belum menjadi target implementasi.** Prioritas sekarang adalah arsip teks/direktori lossless yang dapat diverifikasi dan memulihkan byte serta struktur sumber.
