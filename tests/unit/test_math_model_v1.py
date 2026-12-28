@@ -32,6 +32,14 @@ class MathModelTests(unittest.TestCase):
         self.assertAlmostEqual(result["entropy_zero_order_bits_per_byte"], 8.0, places=7)
         self.assertEqual(result["symbol_count"], 256)
 
+    def test_high_symbol_entropy_can_still_have_predictable_context(self):
+        # The byte alphabet is uniform, but each previous byte has one successor.
+        raw = bytes((index * 73 + 19) & 255 for index in range(32768))
+        result = analyze_bytes(raw)
+        self.assertAlmostEqual(result["entropy_zero_order_bits_per_byte"], 8.0, places=7)
+        self.assertAlmostEqual(result["entropy_first_order_bits_per_byte"], 0.0, places=7)
+        self.assertEqual(result["profile"], "context-structured")
+
     def test_patterned_text_is_classified_without_changing_source(self):
         raw = ("baris berulang dengan pola kata yang sama. " * 400).encode("utf-8")
         before = bytes(raw)
