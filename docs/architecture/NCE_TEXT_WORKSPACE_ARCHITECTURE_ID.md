@@ -55,7 +55,7 @@ API eksperimen yang sudah tersedia:
 - `WorkspaceReader.extract_file(path, destination)`: ekstrak satu file ke lokasi sementara; validasi ukuran dan SHA-256 sebelum penempatan akhir.
 - `WorkspaceReader.unpack(destination)`: bangun kembali root file/folder termasuk folder kosong.
 
-API tersebut berada di modul eksperimen, belum terhubung ke CLI/TUI atau public API `nce`. File di-hash dan diekstrak secara streaming; manifest dibaca sebagai satu objek dengan batas ukuran.
+API tersebut berada di modul eksperimen, belum terhubung ke CLI/TUI utama atau public API `nce`. CLI mandiri eksperimental tersedia melalui `python -m nce.experiments.workspace_cli_v0` dengan subperintah pack/list/verify/unpack/extract. File di-hash dan diekstrak secara streaming; manifest dibaca sebagai satu objek dengan batas ukuran.
 
 ## 6. Skala besar dan resource
 
