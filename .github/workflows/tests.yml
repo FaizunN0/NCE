@@ -91,3 +91,10 @@ jobs:
         run: |
           python -B benchmarks/suites/benchmark_math_transforms_v1.py --structured-text-self-test --chunk-sizes 8192 --output /tmp/nce-structured-text.json
           python -B -c "import json; p='/tmp/nce-structured-text.json'; d=json.load(open(p, encoding='utf-8')); assert d['cases'] >= 8; assert d['summary']['exact_roundtrip_cases'] == d['cases']; assert d['process_peak_rss_bytes'] and d['process_peak_rss_bytes'] > 0"
+
+      - name: Compare legacy and memory-bounded native hybrid worker RSS
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B benchmarks/suites/benchmark_hybrid_memory_v2.py --size 1048576 --output /tmp/nce-hybrid-memory-v2.json
+          python -B -c "import json; d=json.load(open('/tmp/nce-hybrid-memory-v2.json', encoding='utf-8')); c=d['comparison']; assert c['exact_roundtrip_both']; assert c['same_source_and_restored_sha256']; assert c['same_archive_bytes']; assert c['same_selected_chunk_codecs']; assert d['legacy']['process_peak_rss_bytes'] and d['memory_bounded']['process_peak_rss_bytes']"
+

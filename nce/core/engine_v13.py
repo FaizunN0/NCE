@@ -10,5 +10,7 @@ _source = _lzma.decompress(_payload)
 exec(compile(_source, str(_Path(__file__)), "exec"), globals())
 
 # Replace the legacy candidate list worker with the memory-bounded selector.
+# Keep a private reference for isolated before/after memory benchmarks.
+_compress_chunk_worker_legacy = _compress_chunk_worker
 from nce.experiments.hybrid_worker_v2 import compress_chunk_worker_v2 as _compress_chunk_worker
 
