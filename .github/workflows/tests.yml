@@ -124,6 +124,12 @@ jobs:
           python -B -m unittest tests.unit.test_lzss_chain_v15 -v
           python -B benchmarks/suites/benchmark_lzss_chain_v15.py --size 65536 --depths 1,2,4,8,16,32,64 --output /tmp/nce-lzss-chain-v15.json
           python -B -c "import json; d=json.load(open('/tmp/nce-lzss-chain-v15.json', encoding='utf-8')); assert len(d['results']) == 49; assert len(d['summary_by_depth']) == 7; assert all(r['roundtrip_exact'] for r in d['results'])"
+      - name: Test experimental native BMTF scratch-reuse profile
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B -m unittest tests.unit.test_bmtf_memory_v14 -v
+          python -B benchmarks/suites/benchmark_bmtf_memory_v14.py --size 1048576 --output /tmp/nce-bmtf-memory-v14.json
+          python -B -c "import json; d=json.load(open('/tmp/nce-bmtf-memory-v14.json', encoding='utf-8')); assert d['summary']['cases'] == 14; assert d['summary']['pairs'] == 7; assert d['summary']['exact_roundtrip_cases'] == 14; assert d['summary']['payload_identical_pairs'] == 7; assert d['summary']['codec_identical_pairs'] == 7"
       - name: Sweep actual hybrid codec winners across data types
         if: matrix.python-version == '3.11'
         run: |
