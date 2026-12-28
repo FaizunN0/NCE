@@ -47,7 +47,26 @@ Payload hasil mencakup descriptor empat byte per chunk. Seluruh kandidat eligibl
 
 Hasil tersebut sengaja memperlihatkan bahwa transform matematika memiliki domain yang spesifik. Deret yang dibentuk dengan aturan aritmetika sangat cocok untuk finite difference; teks berulang sudah ditangani lebih baik oleh NCE yang ada; data pseudo-acak tidak dipaksa menjadi lebih kecil.
 
-## 4. Waktu dan memori
+## 4. Hasil stress test 256 KiB
+
+GitHub Actions menjalankan empat fixture sintetis 256 KiB pada chunk 64 KiB dan 256 KiB. Payload mencakup descriptor transform empat byte per chunk. Persentase di bawah adalah **penghematan tambahan dibanding payload NCE langsung**, bukan penghematan terhadap input mentah.
+
+| Fixture 256 KiB | Ukuran chunk | NCE langsung | Payload terpilih | Tambahan hemat | Jalur |
+|---|---:|---:|---:|---:|---|
+| Aritmetika modulo | 64 KiB | 3.412 B | 2.240 B | 34,3494% | Delta1 |
+| Aritmetika modulo | 256 KiB | 853 B | 560 B | 34,3494% | Delta1 |
+| Kuadratik modulo | 64 KiB | 3.716 B | 2.244 B | 39,6125% | Delta2 |
+| Kuadratik modulo | 256 KiB | 929 B | 561 B | 39,6125% | Delta2 |
+| Teks sangat berulang | 64 KiB | 2.684 B | 851 B | 68,2936% | Drawing |
+| Teks sangat berulang | 256 KiB | 673 B | 325 B | 51,7088% | Drawing |
+| Pseudo-acak deterministik | 64 KiB | 262.144 B | 262.144 B | 0% | NCE |
+| Pseudo-acak deterministik | 256 KiB | 262.144 B | 262.144 B | 0% | NCE |
+
+Semua delapan kasus lolos pemeriksaan round-trip byte-identik. Pseudo-acak tidak dipaksa memakai transform; teks yang sangat berulang memilih Drawing; pola aritmetika memilih Delta1 atau Delta2 sesuai strukturnya.
+
+Ini bukti awal bahwa beberapa transform dengan domain berbeda bisa hidup di belakang satu selector. Namun fixture tersebut dibuat dengan sengaja untuk membentuk pola tertentu. Angka ini **tidak** boleh digeneralisasi ke dokumen natural, file campuran, atau semua file 256 KiB. Kita masih membutuhkan korpus natural dengan provenance yang jelas, pengukuran multi-run, dan RSS proses.
+
+## 5. Waktu dan memori
 
 Benchmark mencatat waktu encode dan decode per kandidat. Peak memory yang dicatat berasal dari tracemalloc selama pencarian kandidat gabungan; ini adalah batas alokasi Python untuk proses tersebut, bukan RSS terpisah per kandidat dan tidak mencakup alokasi native. RSS proses penuh masih perlu diukur pada benchmark terisolasi.
 
@@ -61,7 +80,7 @@ Jalankan dari root repository:
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --include-generated --chunk-sizes 65536,262144,1048576
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --large-self-test --chunk-sizes 65536,262144
 
-## 5. Batasan dan langkah lanjut
+## 6. Batasan dan langkah lanjut
 
 - Belum ada bukti bahwa Delta lebih baik untuk korpus natural umum.
 - Stress CI 256 KiB menguji empat fixture terkontrol pada chunk 64 KiB dan 256 KiB; ini masih jauh dari uji file puluhan GB.
