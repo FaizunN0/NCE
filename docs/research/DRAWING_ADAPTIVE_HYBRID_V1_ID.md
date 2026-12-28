@@ -8,9 +8,9 @@ Drawing v1 tetap memiliki perilaku default dua aturan melalui encode(raw). Ekspe
 
 - encode(raw, max_rules=N) untuk menguji satu batas aturan tertentu;
 - encode_adaptive(raw, max_rules=8) untuk mencoba budget 0 sampai 8 dan memilih payload DRW1 terkecil;
-- decoder menerima hingga delapan aturan, tetapi tetap memvalidasi referensi grammar, ukuran ekspansi, jumlah token, CRC32, dan batas resource.
+- DRW1 v1 tetap dibatasi dua aturan. Jika stream benar-benar memakai lebih dari dua aturan, encoder menandainya sebagai DRW1 v2; decoder baru menerima v1 (maksimal dua aturan) dan v2 (maksimal delapan aturan). Reader v1 lama akan menolak v2 secara eksplisit, bukan menafsirkan format yang tidak dikenalnya.
 
-Pemilihan ukuran memakai representasi DRW1 lengkap, bukan skor heuristik saja. Bila beberapa budget menghasilkan ukuran yang sama, budget pertama (aturan lebih sedikit) dipilih untuk menghindari pekerjaan decoder yang tidak diperlukan.
+Pemilihan ukuran memakai representasi DRW1 lengkap, bukan skor heuristik saja. Perubahan versi hanya terjadi bila jumlah aturan grammar aktual melebihi batas v1. Bila beberapa budget menghasilkan ukuran yang sama, budget pertama (aturan lebih sedikit) dipilih untuk menghindari pekerjaan decoder yang tidak diperlukan.
 
 Pencarian ini sengaja bersifat opt-in. Pemanggilan encode() tanpa parameter tetap memakai dua aturan agar hasil v1 stabil. Biaya komputasi pencarian adaptive harus diukur; ia menjalankan encoder untuk beberapa budget dan bisa lebih lambat daripada mode tetap.
 
