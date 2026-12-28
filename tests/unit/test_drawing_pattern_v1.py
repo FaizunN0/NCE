@@ -162,7 +162,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
 
     def test_columnar_numeric_delta_preserves_width_and_exact_bytes(self):
         rows = [
-            f"event=seq sequence={index:06d} bytes={262144 + index * 17:08d}\\n"
+            f"event={('alpha', 'beta', 'gamma')[index % 3]} sequence={index:06d} bytes={262144 + index * 17:08d}\n"
             for index in range(140)
         ]
         raw = "".join(rows).encode("ascii")
@@ -178,7 +178,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
             self.assertEqual(drawing_pattern_v1.decode(payload, len(raw)), raw)
 
     def test_numeric_delta_is_disabled_by_default_and_interleaved(self):
-        rows = [f"sequence={index:06d} bytes={100000 + index}\\n" for index in range(100)]
+        rows = [f"sequence={index:06d} bytes={100000 + index}\n" for index in range(100)]
         raw = "".join(rows).encode("ascii")
         normal, normal_report = drawing_pattern_v1.encode_with_report(raw, layout="columnar")
         interleaved, interleaved_report = drawing_pattern_v1.encode_with_report(
@@ -194,7 +194,7 @@ class DrawingPatternV1Tests(unittest.TestCase):
         self.assertEqual(drawing_pattern_v1.decode(interleaved, len(raw)), raw)
 
     def test_delta_digit_version_rejects_unsupported_slot_kind(self):
-        rows = [f"sequence={index:06d} bytes={100000 + index}\\n" for index in range(100)]
+        rows = [f"sequence={index:06d} bytes={100000 + index}\n" for index in range(100)]
         raw = "".join(rows).encode("ascii")
         payload = drawing_pattern_v1.encode(
             raw, profile="balanced", layout="columnar", numeric_deltas=True

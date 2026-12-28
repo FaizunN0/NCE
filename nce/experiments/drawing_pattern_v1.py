@@ -446,7 +446,8 @@ def encode_with_report(
             1 for parts in selected for part in parts if part == _WORD
         ),
         "categorical_words_enabled": categorical_words,
-        "numeric_deltas_enabled": numeric_deltas and layout == "columnar",
+        "numeric_deltas_requested": numeric_deltas,
+        "numeric_deltas_enabled": bool(delta_digit_columns),
         "delta_digit_columns": delta_digit_columns,
         "candidate_shapes_considered": len(candidates),
     }
