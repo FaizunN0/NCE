@@ -57,3 +57,8 @@ jobs:
         run: |
           python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --self-test --context-sweep --chunk-sizes 4096 --output /tmp/nce-context-sweep.json
           python -B -c "import json; p='/tmp/nce-context-sweep.json'; d=json.load(open(p, encoding='utf-8')); assert d['cases'] == 4; assert d['summary']['exact_roundtrip_cases'] == d['cases']"
+      - name: Benchmark structured text corpora and process RSS
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --structured-text-self-test --chunk-sizes 8192 --output /tmp/nce-structured-text.json
+          python -B -c "import json; p='/tmp/nce-structured-text.json'; d=json.load(open(p, encoding='utf-8')); assert d['cases'] == 8; assert d['summary']['exact_roundtrip_cases'] == d['cases']; assert d['process_peak_rss_bytes'] and d['process_peak_rss_bytes'] > 0"
