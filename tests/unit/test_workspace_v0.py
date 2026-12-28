@@ -1,10 +1,14 @@
 from __future__ import annotations
 
+import contextlib
+import io
+import json
 import os
 from pathlib import Path
 import tempfile
 import unittest
 
+from nce.experiments.workspace_cli_v0 import main as workspace_cli_main
 from nce.experiments.workspace_v0 import (
     WorkspaceError,
     WorkspaceReader,
@@ -162,6 +166,43 @@ class WorkspaceV0Tests(unittest.TestCase):
                 reader.verify()
             with self.assertRaises(WorkspaceError):
                 reader.unpack(root / "out")
+
+    def test_workspace_cli_pack_list_verify_unpack(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "tiny-folder"
+            source.mkdir()
+            (source / "hello.txt").write_text("hello nce workspace\n", encoding="utf-8")
+            archive = root / "tiny.nce"
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(
+                    workspace_cli_main(["pack", str(source), "-o", str(archive), "--chunk-size", "4096"]),
+                    0,
+                )
+            self.assertTrue(json.loads(stdout.getvalue())["verification"]["valid"])
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(workspace_cli_main(["list", str(archive)]), 0)
+            listed = json.loads(stdout.getvalue())
+            self.assertEqual(listed["root"], {"type": "directory", "name": "tiny-folder"})
+            self.assertEqual(listed["entries"][0]["path"], "hello.txt")
+
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(workspace_cli_main(["verify", str(archive)]), 0)
+            self.assertTrue(json.loads(stdout.getvalue())["valid"])
+
+            output = root / "restore"
+            stdout = io.StringIO()
+            with contextlib.redirect_stdout(stdout):
+                self.assertEqual(workspace_cli_main(["unpack", str(archive), "-o", str(output)]), 0)
+            self.assertEqual(
+                (output / "tiny-folder" / "hello.txt").read_text(encoding="utf-8"),
+                "hello nce workspace\n",
+            )
 
     def test_rejects_output_inside_source_directory(self):
         with tempfile.TemporaryDirectory() as temporary:
