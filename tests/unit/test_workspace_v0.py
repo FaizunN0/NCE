@@ -164,6 +164,26 @@ class WorkspaceV0Tests(unittest.TestCase):
         with self.assertRaises(WorkspaceError):
             _validate_manifest(file_parent)
 
+    def test_unpack_failure_does_not_publish_partial_directory(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "project"
+            source.mkdir()
+            (source / "a.txt").write_text("first file", encoding="utf-8")
+            (source / "z.txt").write_text("second file", encoding="utf-8")
+            archive = root / "project.nce"
+            pack(source, archive, chunk_size=4096)
+
+            destination = root / "restore"
+            with WorkspaceReader(archive) as reader:
+                reader._file_entries["z.txt"]["sha256"] = "0" * 64
+                with self.assertRaises(WorkspaceError):
+                    reader.unpack(destination)
+
+            self.assertFalse((destination / "project").exists())
+            if destination.exists():
+                self.assertEqual(list(destination.glob(".project.ncew-*.tmp")), [])
+
     def test_rejects_nonportable_windows_path_components(self):
         for path in ("folder/CON.txt", "folder/aux", "trailing-dot.", "trailing-space ", "bad:name.txt"):
             with self.subTest(path=path):
