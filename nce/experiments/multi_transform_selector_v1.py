@@ -44,7 +44,7 @@ class TransformSpec:
 @dataclass(frozen=True)
 class CandidateSize:
     name: str
-    payload_bytes: int
+    payload_bytes: int | None
     transform_bytes: int
     descriptor_bytes: int
     selected: bool
@@ -99,11 +99,11 @@ def select_chunk(
 
         transformed = spec.encode(raw)
         if transformed is None:
-            measured.append(CandidateSize(spec.name, -1, 0, spec.descriptor_bytes, False))
+            measured.append(CandidateSize(spec.name, None, 0, spec.descriptor_bytes, False))
             continue
         transformed = bytes(transformed)
         if len(transformed) > MAX_TRANSFORM_BYTES:
-            measured.append(CandidateSize(spec.name, -1, len(transformed), spec.descriptor_bytes, False))
+            measured.append(CandidateSize(spec.name, None, len(transformed), spec.descriptor_bytes, False))
             continue
 
         nested_payload = bytes(nce_encode(transformed))
