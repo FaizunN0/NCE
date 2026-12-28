@@ -35,3 +35,7 @@ jobs:
         run: |
           python -B benchmarks/suites/benchmark_drawing_v1.py --output /tmp/nce-drawing-v1-smoke.json
           python -B -c "import json; p='/tmp/nce-drawing-v1-smoke.json'; d=json.load(open(p, encoding='utf-8')); assert d['summary']['corpora'] >= 1; assert d['summary']['exact_roundtrips'] == d['summary']['corpora']"
+      - name: Smoke-test adaptive Drawing and hybrid chunk selector
+        run: |
+          python -B benchmarks/suites/benchmark_drawing_adaptive_v1.py --self-test --chunk-sizes 4096,16384 --output /tmp/nce-drawing-adaptive-smoke.json
+          python -B -c "import json; p='/tmp/nce-drawing-adaptive-smoke.json'; d=json.load(open(p, encoding='utf-8')); assert d['summary']['cases'] >= 2; assert d['summary']['exact_roundtrips'] == d['summary']['cases']"
