@@ -98,6 +98,23 @@ Perintah pengujian:
 
     python -B benchmarks/suites/benchmark_math_transforms_v1.py --generated-only --structured-text-self-test --chunk-sizes 8192
 
+Hasil CI terukur (8 KiB chunks, satu proses Python 3.11/Linux):
+
+| Korpus | Byte asli | Payload NCE | Payload terpilih | Tambahan hemat |
+|---|---:|---:|---:|---:|
+| Prosa Indonesia terstruktur | 59.268 | 7.107 | 7.107 | 0% |
+| Prosa Inggris terstruktur | 56.912 | 5.830 | 5.801 | 0,4974% |
+| JSONL records | 38.620 | 6.057 | 6.057 | 0% |
+| CSV table | 23.430 | 3.579 | 3.566 | 0,3632% |
+| Python source generated | 32.123 | 2.991 | 2.991 | 0% |
+| Log records | 57.442 | 11.291 | 11.291 | 0% |
+| Multilingual UTF-8 | 14.280 | 2.798 | 2.798 | 0% |
+| Markdown notes | 24.232 | 3.906 | 3.906 | 0% |
+
+Pada 14 berkas README, dokumen proyek, dan source module yang diuji, NCE langsung tetap terpilih. Dalam seluruh 22 kasus report, setiap kandidat yang eligible lulus round-trip; total chunk winner adalah 55 NCE langsung dan 2 Drawing. Ini menunjukkan Drawing hanya memberi kemenangan kecil pada dua jenis data fixture dan bukan peningkatan umum atas teks proyek.
+
+Peak RSS proses tercatat **33.247.232 byte (31,7 MiB)**. Ini high-water mark satu proses benchmark, bukan angka RSS per kandidat. Korpus generated di atas adalah fixture buatan dan hasil ini belum mewakili file pengguna secara luas.
+
 Laporan juga merekam `process_peak_rss_bytes` lewat `resource.getrusage`. Ini mencakup alokasi Python dan native C, tetapi merupakan high-water mark seluruh proses benchmark, bukan RSS terisolasi masing-masing kandidat. Pengukuran `tracemalloc` tetap dilaporkan terpisah sebagai peak alokasi Python pada pencarian kandidat per chunk.
 
 Perintah sweep terbatas:
