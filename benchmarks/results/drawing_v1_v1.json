@@ -1,0 +1,84 @@
+{
+  "experiment": "Drawing v1",
+  "algorithm": {
+    "max_grammar_rules": 2,
+    "pair_candidates_per_round": 24,
+    "tokenizer": "word-or-punctuation plus trailing whitespace atoms"
+  },
+  "measurement": "Native backend preferred; 1 MiB chunks; baseline and Drawing both use the existing NCE best-codec selector. Synthetic fixture data, not general real-world guarantees.",
+  "summary": {
+    "tested": 4,
+    "exact_roundtrip": 4,
+    "synthetic_chunk_wins": "15/15",
+    "synthetic_payload_reduction_range_percent": [
+      2.1185,
+      2.4972
+    ]
+  },
+  "rows": [
+    {
+      "corpus": "user_drawing_example",
+      "raw_bytes": 136,
+      "source_sha256": "53894e763468e226062f3062924e196cd225222b8ccfc92e030b4a1637abb966",
+      "chunk_size": 1048576,
+      "chunks": 1,
+      "wins": 0,
+      "baseline_payload_bytes": 135,
+      "selected_payload_bytes": 135,
+      "saved_bytes": 0,
+      "saved_percent": 0,
+      "baseline_encode_seconds": 0.031282,
+      "drawing_encode_seconds": 0.001404,
+      "drawing_decode_seconds": 0.000068,
+      "roundtrip_exact": true
+    },
+    {
+      "corpus": "corpus/synthetic_jsonl_5MiB.jsonl",
+      "raw_bytes": 5242880,
+      "source_sha256": "d0da621aef44cb45e8b86bcc1274d0dd0ede33967dc53c902862451eac1b10c2",
+      "chunk_size": 1048576,
+      "chunks": 5,
+      "wins": 5,
+      "baseline_payload_bytes": 4257,
+      "selected_payload_bytes": 4166,
+      "saved_bytes": 91,
+      "saved_percent": 2.1377,
+      "baseline_encode_seconds": 2.84333,
+      "drawing_encode_seconds": 2.020493,
+      "drawing_decode_seconds": 0.907371,
+      "roundtrip_exact": true
+    },
+    {
+      "corpus": "corpus/synthetic_markdown_5MiB.md",
+      "raw_bytes": 5242880,
+      "source_sha256": "e31a22dadd4eac07c1008fa8dfe8e4a3f384f2baa51a37eb1204a03642ea3e81",
+      "chunk_size": 1048576,
+      "chunks": 5,
+      "wins": 5,
+      "baseline_payload_bytes": 4485,
+      "selected_payload_bytes": 4373,
+      "saved_bytes": 112,
+      "saved_percent": 2.4972,
+      "baseline_encode_seconds": 2.638178,
+      "drawing_encode_seconds": 1.526274,
+      "drawing_decode_seconds": 0.780434,
+      "roundtrip_exact": true
+    },
+    {
+      "corpus": "corpus/varied_sentences_5MiB.txt",
+      "raw_bytes": 5242880,
+      "source_sha256": "c79502d6117235282110d1f2804682b8785fb1a4b5f739ef8a060bf884120ca1",
+      "chunk_size": 1048576,
+      "chunks": 5,
+      "wins": 5,
+      "baseline_payload_bytes": 4201,
+      "selected_payload_bytes": 4112,
+      "saved_bytes": 89,
+      "saved_percent": 2.1185,
+      "baseline_encode_seconds": 2.418336,
+      "drawing_encode_seconds": 1.564795,
+      "drawing_decode_seconds": 0.679613,
+      "roundtrip_exact": true
+    }
+  ]
+}
