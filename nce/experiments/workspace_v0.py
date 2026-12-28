@@ -409,9 +409,21 @@ class WorkspaceReader:
         self._reader = NCEReader(self.archive_path, codec_backend=codec_backend)
         self._closed = False
         try:
+            object_rows = self._reader.list_objects()
+            if not isinstance(object_rows, list):
+                raise WorkspaceError("NCE object index is malformed")
+            manifest_rows = [
+                row for row in object_rows
+                if isinstance(row, dict) and row.get("object_id") == MANIFEST_OBJECT_ID
+            ]
+            if len(manifest_rows) != 1:
+                raise WorkspaceError("archive does not contain exactly one Workspace manifest object")
+            manifest_size = manifest_rows[0].get("size")
+            if not isinstance(manifest_size, int) or isinstance(manifest_size, bool) or not 0 <= manifest_size <= MAX_MANIFEST_BYTES:
+                raise WorkspaceError("workspace manifest size is invalid or exceeds its configured limit")
             raw_manifest = self._reader.read_object(MANIFEST_OBJECT_ID)
-            if len(raw_manifest) > MAX_MANIFEST_BYTES:
-                raise WorkspaceError("workspace manifest exceeds its configured size limit")
+            if len(raw_manifest) != manifest_size:
+                raise WorkspaceError("workspace manifest size disagrees with the NCE object index")
             try:
                 parsed = json.loads(raw_manifest.decode("utf-8"))
             except (UnicodeDecodeError, json.JSONDecodeError) as exc:
