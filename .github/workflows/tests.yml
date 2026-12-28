@@ -43,3 +43,7 @@ jobs:
         run: |
           python -B benchmarks/suites/benchmark_math_model_v1.py --self-test --chunk-sizes 4096,16384 --output /tmp/nce-math-model-smoke.json
           python -B -c "import json; p='/tmp/nce-math-model-smoke.json'; d=json.load(open(p, encoding='utf-8')); assert d['cases'] >= 3; assert all(row['raw_bytes'] >= 0 for row in d['rows'])"
+      - name: Smoke-test modular math transforms and multi-transform selector
+        run: |
+          python -B benchmarks/suites/benchmark_math_transforms_v1.py --self-test --chunk-sizes 4096,16384 --output /tmp/nce-math-transforms-smoke.json
+          python -B -c "import json; p='/tmp/nce-math-transforms-smoke.json'; d=json.load(open(p, encoding='utf-8')); assert d['cases'] >= 3; assert d['summary']['exact_roundtrip_cases'] == d['cases']"
