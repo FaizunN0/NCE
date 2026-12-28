@@ -68,6 +68,12 @@ jobs:
         run: |
           python -B benchmarks/suites/benchmark_drawing_adaptive_v1.py --self-test --chunk-sizes 4096,16384 --output /tmp/nce-drawing-adaptive-smoke.json
           python -B -c "import json; p='/tmp/nce-drawing-adaptive-smoke.json'; d=json.load(open(p, encoding='utf-8')); assert d['summary']['cases'] >= 2; assert d['summary']['exact_roundtrips'] == d['summary']['cases']"
+      - name: Test Drawing adaptive v2 wide grammar search
+        run: |
+          python -B -m unittest tests.unit.test_drawing_adaptive_v1 -v
+          python -B -m unittest tests.unit.test_drawing_adaptive_v2 -v
+          python -B benchmarks/suites/benchmark_drawing_v2.py --chunk-size 65536 --output /tmp/nce-drawing-v2.json
+          python -B -c "import json; d=json.load(open('/tmp/nce-drawing-v2.json', encoding='utf-8')); s=d['summary']; assert s['corpora'] >= 1; assert s['exact_roundtrip_corpora'] == s['corpora']"
       - name: Smoke-test mathematical entropy model
         run: |
           python -B benchmarks/suites/benchmark_math_model_v1.py --self-test --chunk-sizes 4096,16384 --output /tmp/nce-math-model-smoke.json

@@ -28,7 +28,10 @@ MAX_RAW_BYTES = 4 * 1024 * 1024
 MAX_TOKENS = 262_144
 MAX_VOCAB = 65_535
 MAX_RULES = 2  # stable v1 default
-MAX_ADAPTIVE_RULES = 8  # bounded experimental search ceiling
+MAX_ADAPTIVE_RULES = 8  # compatibility ceiling for adaptive DRW1 v2
+MAX_DRAWING_V3_RULES = 24  # expanded experimental grammar ceiling
+PAIR_CANDIDATES_V3 = 256  # wider pair shortlist than the v1/v2 encoder
+DRAWING_V3_VERSION = 3
 MAX_TOKEN_BYTES = 1 * 1024 * 1024
 MAX_EXPANSION_DEPTH = 256
 PAIR_CANDIDATES = 24
@@ -279,13 +282,15 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
         raise DrawingError("truncated Drawing header")
     (magic, version, flags, reserved, raw_size, token_count, vocab_count,
      rule_count, root_count, crc32) = _HEADER.unpack_from(encoded)
-    if magic != MAGIC or version not in (VERSION, ADAPTIVE_VERSION) or flags != 0 or reserved != 0:
+    if magic != MAGIC or version not in (VERSION, ADAPTIVE_VERSION, DRAWING_V3_VERSION) or flags != 0 or reserved != 0:
         raise DrawingError("unsupported or invalid Drawing header")
     if raw_size > MAX_RAW_BYTES or token_count > MAX_TOKENS:
         raise DrawingError("declared Drawing output exceeds safety limit")
     if expected_size is not None and raw_size != expected_size:
         raise DrawingError("Drawing original-size mismatch")
-    rule_limit = MAX_RULES if version == VERSION else MAX_ADAPTIVE_RULES
+    rule_limit = (MAX_RULES if version == VERSION else
+                  MAX_ADAPTIVE_RULES if version == ADAPTIVE_VERSION else
+                  MAX_DRAWING_V3_RULES)
     if vocab_count > MAX_VOCAB or rule_count > rule_limit or root_count > MAX_TOKENS:
         raise DrawingError("Drawing table count exceeds safety limit")
     if (token_count == 0) != (vocab_count == 0 and rule_count == 0 and root_count == 0):
@@ -314,8 +319,8 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
     expanded_bytes = [len(token) for token in vocab]
     expanded_tokens = [1] * vocab_count
     for _ in range(rule_count):
-        left, pos = _get_uvarint(encoded, pos, limit=MAX_VOCAB + MAX_RULES)
-        right, pos = _get_uvarint(encoded, pos, limit=MAX_VOCAB + MAX_RULES)
+        left, pos = _get_uvarint(encoded, pos, limit=MAX_VOCAB + rule_limit)
+        right, pos = _get_uvarint(encoded, pos, limit=MAX_VOCAB + rule_limit)
         if left >= symbol_count or right >= symbol_count:
             raise DrawingError("grammar rule has forward or invalid reference")
         byte_len = expanded_bytes[left] + expanded_bytes[right]
@@ -331,7 +336,7 @@ def decode(encoded: bytes, expected_size: int | None = None) -> bytes:
     root_bytes = 0
     root_tokens = 0
     for _ in range(root_count):
-        tagged, pos = _get_uvarint(encoded, pos, limit=max(MAX_TOKEN_BYTES * 2 + 1, (MAX_VOCAB + MAX_RULES) * 2))
+        tagged, pos = _get_uvarint(encoded, pos, limit=max(MAX_TOKEN_BYTES * 2 + 1, (MAX_VOCAB + rule_limit) * 2))
         if tagged & 1:
             literal_len = tagged >> 1
             if literal_len == 0 or literal_len > MAX_TOKEN_BYTES or pos + literal_len > len(encoded):
@@ -433,3 +438,207 @@ def inspect(raw: bytes) -> dict:
 
 
 __all__ = ["MAGIC", "VERSION", "ADAPTIVE_VERSION", "MAX_RULES", "MAX_ADAPTIVE_RULES", "DrawingError", "encode", "encode_adaptive", "decode", "inspect"]
+
+
+def _encode_state_v3(
+    raw: bytes,
+    tokens: list[bytes],
+    all_vocab: list[bytes],
+    rules: list[tuple[int, int]],
+    root: list[int],
+) -> bytes | None:
+    """Serialize one incremental grammar state using the complete DRW1 cost."""
+    token_to_internal = {token: idx for idx, token in enumerate(all_vocab)}
+    token_freq = Counter(token_to_internal[token] for token in tokens)
+    rule_terminals: set[int] = set()
+    for left, right in rules:
+        if left < len(all_vocab):
+            rule_terminals.add(left)
+        if right < len(all_vocab):
+            rule_terminals.add(right)
+
+    selected_internal: list[int] = []
+    for idx, token in enumerate(all_vocab):
+        freq = token_freq[idx]
+        if freq < 2:
+            continue
+        inline_cost = freq * (_varint_size((len(token) << 1) | 1) + len(token))
+        dict_id = len(selected_internal)
+        dictionary_cost = (
+            _varint_size(len(token)) + len(token)
+            + freq * _varint_size(dict_id << 1)
+        )
+        if idx in rule_terminals or dictionary_cost < inline_cost:
+            selected_internal.append(idx)
+
+    if len(selected_internal) > MAX_VOCAB:
+        return None
+    if any(len(all_vocab[idx]) > MAX_TOKEN_BYTES for idx in selected_internal):
+        return None
+
+    internal_to_dictionary = {
+        internal: idx for idx, internal in enumerate(selected_internal)
+    }
+    selected_vocab = [all_vocab[internal] for internal in selected_internal]
+    dictionary_count = len(selected_vocab)
+    all_terminal_count = len(all_vocab)
+
+    def remap_symbol(symbol: int) -> int:
+        if symbol < all_terminal_count:
+            mapped = internal_to_dictionary.get(symbol)
+            if mapped is None:
+                raise DrawingError("grammar rule references a non-dictionary terminal")
+            return mapped
+        return dictionary_count + (symbol - all_terminal_count)
+
+    if len(rules) <= MAX_RULES:
+        format_version = VERSION
+    elif len(rules) <= MAX_ADAPTIVE_RULES:
+        format_version = ADAPTIVE_VERSION
+    else:
+        format_version = DRAWING_V3_VERSION
+
+    out = bytearray(_HEADER.pack(
+        MAGIC, format_version, 0, 0,
+        len(raw), len(tokens), dictionary_count, len(rules), len(root),
+        zlib.crc32(raw) & 0xFFFFFFFF,
+    ))
+    for token in selected_vocab:
+        _put_uvarint(len(token), out)
+        out.extend(token)
+    for left, right in rules:
+        _put_uvarint(remap_symbol(left), out)
+        _put_uvarint(remap_symbol(right), out)
+    for symbol in root:
+        if symbol < all_terminal_count:
+            dictionary_id = internal_to_dictionary.get(symbol)
+            if dictionary_id is None:
+                token = all_vocab[symbol]
+                _put_uvarint((len(token) << 1) | 1, out)
+                out.extend(token)
+            else:
+                _put_uvarint(dictionary_id << 1, out)
+        else:
+            rule_id = dictionary_count + (symbol - all_terminal_count)
+            _put_uvarint(rule_id << 1, out)
+    return bytes(out)
+
+
+def encode_adaptive_v2(
+    raw: bytes,
+    *,
+    max_rules: int = MAX_DRAWING_V3_RULES,
+) -> tuple[bytes | None, dict]:
+    """Search up to 24 grammar rules with one tokenization and incremental search.
+
+    Compared with encode_adaptive(), this wider search considers up to 256
+    frequent adjacent-token pairs per rule, builds the token vocabulary only
+    once, applies one selected pair at a time, and serializes every complete
+    candidate state. DRW1 wire version 3 is used only above eight rules.
+    """
+    if not 0 <= max_rules <= MAX_DRAWING_V3_RULES:
+        raise ValueError(
+            f"max_rules must be between 0 and {MAX_DRAWING_V3_RULES}"
+        )
+    raw = bytes(raw)
+    tokens = _tokenize(raw)
+    if tokens is None:
+        return None, {
+            "eligible": False,
+            "reason": "input is not eligible for Drawing",
+            "candidates": [],
+        }
+
+    vocab: list[bytes] = []
+    token_to_id: dict[bytes, int] = {}
+    seq: list[int] = []
+    for token in tokens:
+        idx = token_to_id.get(token)
+        if idx is None:
+            idx = len(vocab)
+            if idx >= MAX_VOCAB:
+                return None, {
+                    "eligible": False,
+                    "reason": "unique-token count exceeds limit",
+                    "candidates": [],
+                }
+            token_to_id[token] = idx
+            vocab.append(token)
+        seq.append(idx)
+
+    rules: list[tuple[int, int]] = []
+    candidates_report: list[dict] = []
+    best_payload: bytes | None = None
+    best_budget = 0
+    best_rule_count = 0
+
+    for budget in range(max_rules + 1):
+        payload = _encode_state_v3(raw, tokens, vocab, rules, seq)
+        if payload is None:
+            return None, {
+                "eligible": False,
+                "reason": "grammar state exceeds Drawing limits",
+                "candidates": candidates_report,
+            }
+        candidates_report.append({
+            "rule_budget": budget,
+            "rules_used": len(rules),
+            "format_version": _HEADER.unpack_from(payload)[1],
+            "encoded_bytes": len(payload),
+        })
+        if best_payload is None or len(payload) < len(best_payload):
+            best_payload = payload
+            best_budget = budget
+            best_rule_count = len(rules)
+
+        if budget == max_rules or len(seq) < 4:
+            break
+
+        pair_counts = Counter(zip(seq, seq[1:]))
+        shortlisted = pair_counts.most_common(PAIR_CANDIDATES_V3)
+        if not shortlisted:
+            break
+        candidate_set = {pair for pair, _ in shortlisted}
+
+        non_overlap: Counter[tuple[int, int]] = Counter()
+        next_allowed: dict[tuple[int, int], int] = {}
+        for index in range(len(seq) - 1):
+            pair = (seq[index], seq[index + 1])
+            if pair in candidate_set and index >= next_allowed.get(pair, -1):
+                non_overlap[pair] += 1
+                next_allowed[pair] = index + 2
+
+        new_symbol = len(vocab) + len(rules)
+        new_cost = _varint_size(new_symbol)
+        best_pair: tuple[int, int] | None = None
+        best_score = 0
+        for pair, _overlapping_count in shortlisted:
+            occurrences = non_overlap[pair]
+            if occurrences < 2:
+                continue
+            left, right = pair
+            rule_cost = _varint_size(left) + _varint_size(right)
+            score = occurrences * (rule_cost - new_cost) - rule_cost
+            if score > best_score:
+                best_score = score
+                best_pair = pair
+        if best_pair is None:
+            break
+
+        rules.append(best_pair)
+        seq = _replace_pair(seq, best_pair, new_symbol)
+
+    return best_payload, {
+        "eligible": True,
+        "search_max_rules": max_rules,
+        "candidate_pair_limit": PAIR_CANDIDATES_V3,
+        "tokenized_once": True,
+        "incremental_grammar_search": True,
+        "selected_rule_budget": best_budget,
+        "selected_rule_count": best_rule_count,
+        "selected_format_version": (
+            _HEADER.unpack_from(best_payload)[1] if best_payload is not None else 0
+        ),
+        "selected_bytes": len(best_payload) if best_payload is not None else 0,
+        "candidates": candidates_report,
+    }

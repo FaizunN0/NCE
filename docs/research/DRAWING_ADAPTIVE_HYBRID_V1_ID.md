@@ -60,3 +60,22 @@ Integrasi ke format arsip utama baru dipertimbangkan setelah:
 5. hasil Hybrid lebih baik daripada NCE langsung setelah seluruh metadata dan biaya komputasi dihitung.
 
 main tetap menjadi baseline dan tidak diubah oleh eksperimen ini.
+
+## 6. Drawing adaptive v2 (experimental wide search)
+
+The next experiment adds encode_adaptive_v2() without changing the default encode() or the existing 0..8-rule encode_adaptive() behavior.
+
+- Searches up to 24 grammar rules.
+- Expands the frequent-pair shortlist from 24 to 256 candidates.
+- Tokenizes the source once, then advances the grammar incrementally rather than rebuilding it independently for every rule budget.
+- Serializes every candidate state and chooses the smallest complete Drawing payload; heuristic scores only decide which pair to try next.
+- Uses DRW1 wire version 3 only when the selected stream requires more than eight grammar rules. The decoder validates the v3 rule limit and exact output CRC/size. Readers that only understand versions 1 or 2 must reject v3 explicitly.
+
+The v2 encoder remains opt-in and is not connected to the NCE archive writer. The benchmark compares direct NCE, the previous adaptive Drawing search, and the wider search against checked-in NCE source and documentation files. It records actual nested payload bytes including the four-byte transform-length descriptor, transform time, selected route counts, encode/decode time and exact round-trip status.
+
+Run:
+
+    python -B -m unittest tests.unit.test_drawing_adaptive_v2 -v
+    python -B benchmarks/suites/benchmark_drawing_v2.py --chunk-size 65536
+
+Repository files are reproducible development fixtures, not a representative substitute for independently sourced natural text, binary, compressed, encrypted or mixed user files. Do not promote the new encoder based only on this corpus. Integration requires broader independent corpora, measured RSS on target devices, decode timing, compatibility planning and a repeatable win after full metadata costs.
