@@ -38,7 +38,7 @@ Pareto frontier mempertahankan kandidat yang tidak didominasi pada semua ukuran 
 
 Ini lebih sehat daripada mengejar rasio saja: kompresi yang hanya menghemat sedikit byte tetapi membutuhkan CPU/RAM berlebihan dapat ditolak oleh anggaran sistem.
 
-## 4. Integrasi dengan Drawing dan Hybrid
+## 4. Integrasi dengan Drawing, Delta, dan Hybrid
 
 Math Model saat ini bersifat pengukur, bukan pemutus strategi. Drawing dan NCE masih diuji dengan membandingkan payload lengkap. Tahap berikutnya dapat menggunakan statistik H0/H1 untuk mengurutkan percobaan, tetapi statistik tidak boleh meniadakan baseline atau mengubah keputusan akhir berdasarkan dugaan.
 
