@@ -31,6 +31,7 @@ MAX_FILE_BYTES = (1 << 63) - 1
 _SHA256_RE = re.compile(r"^[0-9a-f]{64}$")
 _OBJECT_ID_RE = re.compile(r"^[0-9a-f]{32}$")
 _DRIVE_RE = re.compile(r"^[A-Za-z]:")
+_WINDOWS_RESERVED_RE = re.compile(r"^(?:CON|PRN|AUX|NUL|COM[1-9]|LPT[1-9])(?:\..*)?$", re.IGNORECASE)
 
 
 class WorkspaceError(ValueError):
@@ -50,6 +51,11 @@ def _safe_relative_path(value: str) -> str:
         raise WorkspaceError("workspace path must be relative")
     if any(part in ("", ".", "..") for part in path.parts):
         raise WorkspaceError("workspace path contains an unsafe component")
+    for part in path.parts:
+        if part.endswith((".", " ")) or any(char in part for char in '<>:"|?*'):
+            raise WorkspaceError("workspace path contains a non-portable Windows component")
+        if _WINDOWS_RESERVED_RE.fullmatch(part):
+            raise WorkspaceError("workspace path uses a reserved Windows device name")
     normalized = path.as_posix()
     if normalized != value:
         raise WorkspaceError("workspace path is not in canonical POSIX form")
@@ -379,20 +385,24 @@ class WorkspaceReader:
     def __init__(self, archive_path: os.PathLike[str] | str, *, codec_backend: str = "auto"):
         self.archive_path = Path(archive_path)
         self._reader = NCEReader(self.archive_path, codec_backend=codec_backend)
+        self._closed = False
         try:
             raw_manifest = self._reader.read_object(MANIFEST_OBJECT_ID)
+            if len(raw_manifest) > MAX_MANIFEST_BYTES:
+                raise WorkspaceError("workspace manifest exceeds its configured size limit")
+            try:
+                parsed = json.loads(raw_manifest.decode("utf-8"))
+            except (UnicodeDecodeError, json.JSONDecodeError) as exc:
+                raise WorkspaceError("workspace manifest is not valid UTF-8 JSON") from exc
+            self._manifest = _validate_manifest(parsed)
+            self._file_entries = {
+                row["path"]: row for row in self._manifest["entries"] if row["type"] == "file"
+            }
         except Exception as exc:
+            self.close()
+            if isinstance(exc, WorkspaceError):
+                raise
             raise WorkspaceError("archive does not contain a readable NCE Workspace manifest") from exc
-        if len(raw_manifest) > MAX_MANIFEST_BYTES:
-            raise WorkspaceError("workspace manifest exceeds its configured size limit")
-        try:
-            parsed = json.loads(raw_manifest.decode("utf-8"))
-        except (UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise WorkspaceError("workspace manifest is not valid UTF-8 JSON") from exc
-        self._manifest = _validate_manifest(parsed)
-        self._file_entries = {
-            row["path"]: row for row in self._manifest["entries"] if row["type"] == "file"
-        }
 
     def close(self) -> None:
         """Close the underlying NCEReader and release its archive file handle."""
@@ -414,14 +424,21 @@ class WorkspaceReader:
         except Exception:
             pass
 
+    def _ensure_open(self) -> None:
+        if self._closed:
+            raise WorkspaceError("WorkspaceReader is closed")
+
     @property
     def root(self) -> dict[str, str]:
+        self._ensure_open()
         return dict(self._manifest["root"])
 
     def list_entries(self) -> list[dict[str, Any]]:
+        self._ensure_open()
         return [dict(row) for row in self._manifest["entries"]]
 
     def verify(self) -> dict[str, Any]:
+        self._ensure_open()
         engine_report = self._reader.verify()
         checked = 0
         total_bytes = 0
@@ -447,6 +464,7 @@ class WorkspaceReader:
         *,
         overwrite: bool = False,
     ) -> dict[str, Any]:
+        self._ensure_open()
         safe_path = _safe_relative_path(relative_path)
         entry = self._file_entries.get(safe_path)
         if entry is None:
@@ -461,6 +479,7 @@ class WorkspaceReader:
         *,
         overwrite: bool = False,
     ) -> dict[str, Any]:
+        self._ensure_open()
         target_root = Path(destination).absolute()
         if target_root.exists() and target_root.is_symlink():
             raise WorkspaceError("destination root cannot be a symbolic link")
