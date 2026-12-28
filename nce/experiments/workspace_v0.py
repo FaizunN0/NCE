@@ -344,7 +344,10 @@ def pack(
         finalize_report = writer.finalize()
 
         check = WorkspaceReader(temp_archive)
-        verification = check.verify()
+        try:
+            verification = check.verify()
+        finally:
+            check.close()
         if not verification["valid"]:
             raise WorkspaceError("temporary archive failed Workspace verification")
 
@@ -390,6 +393,26 @@ class WorkspaceReader:
         self._file_entries = {
             row["path"]: row for row in self._manifest["entries"] if row["type"] == "file"
         }
+
+    def close(self) -> None:
+        """Close the underlying NCEReader and release its archive file handle."""
+        if not getattr(self, "_closed", False):
+            self._reader.close()
+            self._closed = True
+
+    def __enter__(self) -> "WorkspaceReader":
+        if getattr(self, "_closed", False):
+            raise WorkspaceError("WorkspaceReader is already closed")
+        return self
+
+    def __exit__(self, exc_type, exc_value, traceback) -> None:
+        self.close()
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
 
     @property
     def root(self) -> dict[str, str]:
