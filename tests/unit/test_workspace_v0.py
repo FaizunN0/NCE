@@ -1,6 +1,5 @@
 from __future__ import annotations
 
-import hashlib
 import os
 from pathlib import Path
 import tempfile
@@ -41,16 +40,16 @@ class WorkspaceV0Tests(unittest.TestCase):
             self.assertEqual(report["directory_count"], 4)
             self.assertGreater(report["manifest_bytes"], 0)
 
-            reader = WorkspaceReader(archive)
-            entries = reader.list_entries()
-            self.assertEqual(sum(row["type"] == "file" for row in entries), 4)
-            self.assertIn({"type": "dir", "path": "empty-folder"}, entries)
-            verification = reader.verify()
-            self.assertTrue(verification["valid"])
-            self.assertEqual(verification["files_checked"], 4)
+            with WorkspaceReader(archive) as reader:
+                entries = reader.list_entries()
+                self.assertEqual(sum(row["type"] == "file" for row in entries), 4)
+                self.assertIn({"type": "dir", "path": "empty-folder"}, entries)
+                verification = reader.verify()
+                self.assertTrue(verification["valid"])
+                self.assertEqual(verification["files_checked"], 4)
 
-            destination = root / "unpacked"
-            unpack_report = reader.unpack(destination)
+                destination = root / "unpacked"
+                unpack_report = reader.unpack(destination)
             restored_root = destination / "project-data"
             self.assertEqual(unpack_report["files_extracted"], 4)
             self.assertEqual(
@@ -77,14 +76,14 @@ class WorkspaceV0Tests(unittest.TestCase):
             archive = root / "single.nce"
             pack(source, archive, chunk_size=4096, workers=1)
 
-            reader = WorkspaceReader(archive)
-            self.assertEqual(reader.root, {"type": "file", "name": "catatan.txt"})
-            self.assertEqual(reader.list_entries()[0]["path"], "catatan.txt")
-            verification = reader.verify()
-            self.assertEqual(verification["file_bytes_checked"], len(raw))
+            with WorkspaceReader(archive) as reader:
+                self.assertEqual(reader.root, {"type": "file", "name": "catatan.txt"})
+                self.assertEqual(reader.list_entries()[0]["path"], "catatan.txt")
+                verification = reader.verify()
+                self.assertEqual(verification["file_bytes_checked"], len(raw))
 
-            output = root / "extracted"
-            result = reader.unpack(output)
+                output = root / "extracted"
+                result = reader.unpack(output)
             self.assertEqual((output / "catatan.txt").read_bytes(), raw)
             self.assertEqual(result["files_extracted"], 1)
 
@@ -98,11 +97,11 @@ class WorkspaceV0Tests(unittest.TestCase):
             with self.assertRaises(WorkspaceError):
                 pack(source, archive, chunk_size=4096)
 
-            reader = WorkspaceReader(archive)
-            destination = root / "out"
-            reader.unpack(destination)
-            with self.assertRaises(WorkspaceError):
+            with WorkspaceReader(archive) as reader:
+                destination = root / "out"
                 reader.unpack(destination)
+                with self.assertRaises(WorkspaceError):
+                    reader.unpack(destination)
 
     def test_rejects_unsafe_paths(self):
         for path in ("", "../outside.txt", "/absolute.txt", "C:/outside.txt", "a/../b", "a\\b"):
