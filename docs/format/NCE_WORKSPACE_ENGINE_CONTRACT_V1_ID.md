@@ -1,79 +1,93 @@
-# NCE Workspace Engine Contract v1 (proposal)
+# NCE Workspace Engine Contract — v0 experiment / v1 direction
 
-**Status:** proposal only. No archive writer/reader or file magic is implemented by this document.
+**Status:** an experimental v0 implementation exists in `nce/experiments/workspace_v0.py`. It is a logical directory layer inside the existing NCE object archive, not a new binary container format. The manifest schema is experimental and not a stable release contract.
 
 ## 1. Intent
 
-NCE Workspace is a native archive/container format, not a ZIP wrapper. One archive file may contain one file or a complete root directory tree. The end user interacts with it like an archive: pack, open/list, verify, extract, and unpack.
+NCE Workspace is an archive experience similar to ZIP: one archive contains one file or a complete root directory tree, can be listed and verified, and can restore the original paths and bytes.
 
-The archive is not self-executing. A compatible NCE engine is required to parse its manifest, interpret codec/transform IDs, decode chunks, and restore original paths and file bytes.
+It is not a ZIP file or a ZIP wrapper. The archive bytes and compression objects are stored by the existing NCE engine. A Workspace-aware reader interprets the Workspace manifest and maps object IDs back to file paths.
 
-## 2. Engine contract
+Generic ZIP tools cannot read NCE. A generic NCE object reader may inspect the underlying NCE objects, but it does not automatically know the Workspace tree semantics.
 
-The same engine must expose a small stable API to CLI, TUI/GUI, and third-party applications:
+## 2. Current v0 representation
 
-- `open_archive(path) -> ArchiveReader`
-- `reader.list_entries() -> iterable[EntryInfo]`
-- `reader.verify(mode='full'|'metadata') -> VerifyReport`
-- `reader.open_file(relative_path) -> BinaryIO`
+The current implementation reuses the existing NCE archive container and APIs:
+
+- `NCEWriter(archive_path, chunk_size=65536, workers=1, codec_backend='auto')`
+- `NCEWriter.add_file(source, name=None, object_id=None, metadata=None)`
+- `NCEWriter.add_bytes(data, name, object_id=None, metadata=None)`
+- `NCEWriter.finalize()`
+- `NCEReader(archive_path, codec_backend='auto')`
+- `NCEReader.list_objects()`
+- `NCEReader.read_object(object_id)`
+- `NCEReader.read_range(object_id, start, length)`
+- `NCEReader.verify()`
+- `NCEReader.extract_object(object_id, destination)`
+
+The Workspace v0 layer adds:
+
+- one manifest object with the fixed 32-character lowercase hex object ID `4e4345574f524b53504143454d414e31`;
+- logical name `NCE_WORKSPACE_MANIFEST_V0`;
+- JSON fields `magic='NCEW'`, `version=0`, root type/name, and entries;
+- directory entries containing normalized relative path;
+- file entries containing relative path, NCE object ID, original size, and SHA-256;
+- one NCE object per file, added through `NCEWriter.add_file()`.
+
+File objects use the engine-generated UUID object IDs. The manifest's object ID follows the same 32-hex UUID contract. The underlying NCE archive remains responsible for its header, chunk table, compression, and storage details.
+
+## 3. Workspace-aware reader API
+
+The experimental API is:
+
+- `pack(source, archive_path, chunk_size=..., workers=..., codec_backend=..., overwrite=False)`
+- `WorkspaceReader(archive_path, codec_backend='auto')`
+- `reader.root`
+- `reader.list_entries()`
+- `reader.verify()`
 - `reader.extract_file(relative_path, destination, overwrite=False)`
 - `reader.unpack(destination, overwrite=False)`
-- `pack_file(source, output, options) -> PackReport`
-- `pack_directory(root, output, options) -> PackReport`
 
-Exact names and object models are not frozen yet. The contract requires streaming reads/writes, clear errors, and deterministic reports.
+These APIs are currently in `nce.experiments.workspace_v0`; they are not yet exposed from `nce` or connected to CLI/TUI.
 
-## 3. Compatibility model
+The reader must validate manifest structure, entry count, safe relative paths, object IDs, file lengths, and SHA-256. Verification reads file objects through bounded `read_range()` calls. Extraction writes to a temporary path and checks the reconstructed file before final placement.
 
-An archive declares a container version and required feature flags. Each chunk declares its codec ID, transform ID/version, parameters, original size, encoded size, and integrity metadata.
+## 4. Safety and v0 limits
 
-The engine maintains an explicit registry. If it encounters an unsupported required feature or transform, it stops with a clear compatibility error. It must never guess a decoder based on payload bytes. Codec IDs 0–5 already defined by NCE remain reserved and cannot be reassigned.
+The initial implementation:
 
-Engine versions may support multiple archive generations. A future writer must be able to select a compatibility profile if users need archives readable by older engines.
+- supports regular files and directories;
+- preserves empty directories;
+- preserves byte-for-byte file content;
+- rejects symlinks and non-regular entries;
+- rejects absolute paths, drive prefixes, parent traversal, ambiguous backslashes, and path collisions after normalization;
+- does not overwrite an existing archive or output file unless explicitly requested;
+- uses a manifest size limit of 16 MiB and a maximum entry count;
+- does not preserve permissions, timestamps, hardlinks, symlink targets, sparse extents, alternate streams, or extended attributes.
 
-## 4. Proprietary format versus security
+The current `unpack(overwrite=True)` permits merging into the selected root; it does not delete unrelated files already present there. More extensive extraction policy is needed before release.
 
-A custom format prevents generic ZIP-only tools from understanding the archive by accident. It also allows NCE to evolve its own indexes and codecs.
+## 5. Proprietary format versus security
 
-That property is not encryption. If the format specification or engine implementation can be inspected, another implementation can potentially be written. If confidentiality is required, add authenticated encryption as an independent layer with user-managed keys and explicit recovery rules. Do not describe codec secrecy or a private file extension as cryptographic protection.
+The need for the NCE engine is a compatibility and tooling boundary, not encryption. If format details or engine source are available, another implementation may be written. Do not describe an uncommon file extension, custom codec, or private reader as a cryptographic secret.
 
-## 5. Container layout proposal
+If confidentiality is needed, add authenticated encryption as a separate layer with user-managed keys and recovery rules. Compression and encryption solve different problems.
 
-The physical layout is not yet frozen. Candidate structure:
+## 6. Future compatibility contract
 
-    [fixed header]
-    [versioned manifest]
-    [chunk index]
-    [chunk payload stream]
-    [footer/index locator]
+Before v1 becomes stable:
 
-The final spec must define byte order, integer widths, offset semantics, alignment, checksums, size limits, required/optional feature bits, and forward/backward compatibility rules.
+1. freeze the manifest encoding, versioning rules, and reserved object-ID namespace;
+2. define how a Workspace-aware reader handles unknown optional/required manifest fields;
+3. add cross-version fixtures and define minimum reader versions;
+4. guarantee deterministic ordering and path normalization across supported OSes;
+5. test truncated archives, corrupt manifests, invalid object IDs, path traversal, symlink races, disk-full failures, and interrupted writes;
+6. measure peak RSS and throughput with large file trees;
+7. decide metadata-preservation and overwrite policies;
+8. expose list/verify/extract/unpack consistently through CLI, TUI, and public Python API.
 
-The manifest contains normalized relative paths and entry metadata. Chunk indexes reference content hashes and payload extents. Multiple file entries may refer to one stored chunk for exact-byte deduplication.
+Do not reassign existing NCE codec IDs 0–5. Any future transform or codec must have an explicit decoder identity and compatibility test before being used in Workspace archives.
 
-## 6. Integrity and safety
+## 7. Multimodal boundary
 
-At minimum:
-
-- SHA-256 over each reconstructed file and each unique chunk, with stored lengths;
-- metadata/header checksums for early corruption detection;
-- strict overflow-safe bounds for offsets, lengths, and counts;
-- safe path normalization and root containment on extraction;
-- no silent overwrite;
-- temporary output followed by verification and atomic rename;
-- resource limits for decompression expansion, manifest sizes, workers, and queued chunks.
-
-Integrity hashes detect corruption; they do not authenticate who created an archive. Authenticated encryption or signatures are separate future features.
-
-## 7. Versioning gates
-
-Do not freeze or publish the binary format until:
-
-1. text codecs and transform IDs have stable decoder contracts;
-2. every required transform has cross-version fixtures;
-3. file and directory pack/unpack tests pass byte-identical checks;
-4. interrupted writes, truncated files, malicious paths, invalid indexes, and corrupted payloads are tested;
-5. streaming RSS and random-access costs are measured on large archives;
-6. an old-reader compatibility policy is defined.
-
-Multimodal types are intentionally excluded from v1. The container can reserve an extensible payload-type field, but the first implementation should support regular text/binary file bytes and directory metadata only.
+The Workspace manifest may later identify typed payload objects such as text, image, audio, or video. This is only a future extension point. v0 treats files as opaque byte streams and focuses on exact file/directory restoration. Do not add modality-specific transforms until text archives, directory safety, and cross-version recovery are stable.
