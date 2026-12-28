@@ -21,3 +21,10 @@ The NCB1 container structure and NBM1 bytes on disk are unchanged. The transform
 ## Limits
 
 The counter array can still grow up to the number of active suffix classes. The four suffix/class arrays remain O(n), and LZHF's working arrays are not changed here. The memory reduction therefore depends on the input's class progression and should be measured on representative corpora before claiming a fixed percentage improvement.
+
+
+## 5. Candidate worker memory lifecycle
+
+The engine's chunk worker now evaluates one candidate at a time rather than storing a list containing every compressed payload. LZSS and LZHF establish the baseline; NWD1 and BMTF compare against the same Huffman baseline; NCB1 is evaluated after the direct BMTF/NWD candidates. A candidate replaces the current best only when strictly smaller, preserving the previous tie priority.
+
+The worker releases losing candidate payloads immediately and drops the direct Huffman buffer after the candidates that need it have been evaluated. Python's normal cyclic GC remains enabled; no full collection is forced per chunk because that would add work without reclaiming live buffers. The integration is tested through NCE's package engine loader and the worker remains a top-level, pickleable function for process workers.
