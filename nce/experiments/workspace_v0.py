@@ -84,6 +84,18 @@ def _hash_file(path: Path) -> tuple[int, str]:
     return total, digest.hexdigest()
 
 
+def _manifest_entry_estimate(relative: str, entry_type: str) -> int:
+    encoded_path = json.dumps(relative, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+    if entry_type == "dir":
+        return len(b'{"path":') + len(encoded_path) + len(b',"type":"dir"}') + 1
+    # Reserve maximum-width uint64 decimal and full SHA-256/object-ID strings.
+    return (
+        len(b'{"object_id":"') + 32 + len(b'","path":') + len(encoded_path)
+        + len(b',"sha256":"') + 64 + len(b'","size":')
+        + 20 + len(b',"type":"file"}') + 1
+    )
+
+
 def _scan_source(source: Path) -> tuple[str, str, list[dict[str, Any]], list[tuple[str, Path]]]:
     try:
         source_stat = source.lstat()
@@ -101,6 +113,8 @@ def _scan_source(source: Path) -> tuple[str, str, list[dict[str, Any]], list[tup
     entries: list[dict[str, Any]] = []
     files: list[tuple[str, Path]] = []
     seen: set[str] = set()
+    estimated_manifest_bytes = 512
+    entry_count = 0
     for current, dirnames, filenames in os.walk(source, topdown=True, followlinks=False):
         current_path = Path(current)
         dirnames.sort()
@@ -115,6 +129,10 @@ def _scan_source(source: Path) -> tuple[str, str, list[dict[str, Any]], list[tup
             if folded in seen:
                 raise WorkspaceError("duplicate path after case-fold normalization")
             seen.add(folded)
+            entry_count += 1
+            estimated_manifest_bytes += _manifest_entry_estimate(relative, "dir")
+            if entry_count > MAX_ENTRIES or estimated_manifest_bytes > MAX_MANIFEST_BYTES:
+                raise WorkspaceError("directory tree exceeds Workspace manifest limits")
             entries.append({"type": "dir", "path": relative})
         for filename in filenames:
             item = current_path / filename
@@ -126,6 +144,10 @@ def _scan_source(source: Path) -> tuple[str, str, list[dict[str, Any]], list[tup
             if folded in seen:
                 raise WorkspaceError("duplicate path after case-fold normalization")
             seen.add(folded)
+            entry_count += 1
+            estimated_manifest_bytes += _manifest_entry_estimate(relative, "file")
+            if entry_count > MAX_ENTRIES or estimated_manifest_bytes > MAX_MANIFEST_BYTES:
+                raise WorkspaceError("directory tree exceeds Workspace manifest limits")
             files.append((relative, item))
 
     entries.sort(key=lambda row: (row["path"].encode("utf-8"), row["type"]))
