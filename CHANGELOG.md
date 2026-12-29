@@ -22,7 +22,7 @@ This file summarizes user-visible changes. Detailed release notes are in [releas
 - Added experimental native C LZSS chain-search v15 in an isolated build target; depth 1 matches v14 output byte-for-byte and the v14 decoder reads all profiles.
 - Added a 49-case native LZSS depth sweep. Depth 64 saves 5,356 bytes versus depth 1 on the standalone LZSS payloads, but the full hybrid archive total is unchanged because another codec wins those chunks. The experiment remains opt-in and is not wired into the production worker.
 - Added experimental native BMTF v14 scratch reuse: the BWT rank calculation reuses one array, removing one full-length `uint32` workspace without changing NBM1 bytes.
-- Added a 14-case isolated-process BMTF A/B benchmark. All seven hybrid payloads and codec IDs are identical; six BMTF-active fixtures show an average 3.95 MiB lower process peak RSS. The profile remains experimental and is not the production default.
+- Added a 14-case isolated-process BMTF A/B benchmark. All seven hybrid payload sizes and codec IDs match; archive payload hashes were not captured; six BMTF-active fixtures show an average 3.95 MiB lower process peak RSS. The profile remains experimental and is not the production default.
 - Added the four-role NCE engine-team architecture proposal. This is a design direction, not yet a new production scheduler.
 - Drawing remains experimental and is not connected to the standard NCE archive writer.
 - No archive-format, codec-ID, stable writer, or stable reader change.

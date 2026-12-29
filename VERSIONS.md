@@ -11,7 +11,7 @@ NCE is in early development, but its ongoing work is organized as two tracks:
 
 A new Stable version is made from selected, validated patches, not by merging every experiment branch wholesale. The full promotion gate is in [NCE_VERSION_TRACKS_ID.md](docs/architecture/NCE_VERSION_TRACKS_ID.md).
 
-Historical `-alpha` identifiers below are preserved as immutable release-history labels. They describe how those old versions were named, not the naming policy for new development tracks. New work is labelled **Stabil** or **Eksperimen**, not Alpha/Beta.
+Historical `-alpha` identifiers below are preserved as immutable release-history labels. They describe how those old versions were named, not the naming policy for new development tracks. New work is labelled **Stable** or **Experimental**, not Alpha/Beta.
 
 
 NCE separates **engine version** from **edition/profile**. A release version identifies the source and compatibility baseline. An edition selects a default resource profile. Editions in the same release do not have different file formats.
