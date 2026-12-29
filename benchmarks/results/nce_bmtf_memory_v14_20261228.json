@@ -24,108 +24,117 @@
     "payload_identical_pairs": 7,
     "codec_identical_pairs": 7,
     "comparison": "baseline BMTF v13 and scratch-reuse BMTF v14 in separate child processes",
-    "rss_note": "ru_maxrss peak process memory; not isolated BMTF allocation"
+    "rss_note": "ru_maxrss peak process memory; not isolated BMTF allocation",
+    "payload_comparison": "Payload byte counts and codec IDs were compared; archive payload SHA-256 was not captured in this run. Direct BMTF transform bytes are separately covered by the unit test.",
+    "exact_archive_payload_hashes": false
   },
   "summary": {
     "cases": 14,
     "pairs": 7,
     "exact_roundtrip_cases": 14,
-    "payload_identical_pairs": 7,
     "codec_identical_pairs": 7,
     "rss_reduced_pairs": 7,
-    "peak_rss_saved_total_bytes": 24875008
+    "peak_rss_saved_total_bytes": 24875008,
+    "payload_size_equal_pairs": 7
   },
   "comparison": [
     {
       "corpus": "repeated-text",
       "baseline_payload_bytes": 794,
       "candidate_payload_bytes": 794,
-      "same_payload_bytes": true,
       "same_codec_id": true,
       "baseline_peak_rss_bytes": 49192960,
       "candidate_peak_rss_bytes": 45027328,
       "peak_rss_delta_bytes": 4165632,
       "baseline_encode_seconds": 0.230624,
       "candidate_encode_seconds": 0.223048,
-      "candidate_roundtrip_exact": true
+      "candidate_roundtrip_exact": true,
+      "same_payload_size": true,
+      "payload_sha256_checked": false
     },
     {
       "corpus": "structured-jsonl",
       "baseline_payload_bytes": 3094,
       "candidate_payload_bytes": 3094,
-      "same_payload_bytes": true,
       "same_codec_id": true,
       "baseline_peak_rss_bytes": 49438720,
       "candidate_peak_rss_bytes": 45490176,
       "peak_rss_delta_bytes": 3948544,
       "baseline_encode_seconds": 0.300679,
       "candidate_encode_seconds": 0.297845,
-      "candidate_roundtrip_exact": true
+      "candidate_roundtrip_exact": true,
+      "same_payload_size": true,
+      "payload_sha256_checked": false
     },
     {
       "corpus": "csv",
       "baseline_payload_bytes": 2590,
       "candidate_payload_bytes": 2590,
-      "same_payload_bytes": true,
       "same_codec_id": true,
       "baseline_peak_rss_bytes": 49266688,
       "candidate_peak_rss_bytes": 45215744,
       "peak_rss_delta_bytes": 4050944,
       "baseline_encode_seconds": 0.291843,
       "candidate_encode_seconds": 0.283139,
-      "candidate_roundtrip_exact": true
+      "candidate_roundtrip_exact": true,
+      "same_payload_size": true,
+      "payload_sha256_checked": false
     },
     {
       "corpus": "python-source",
       "baseline_payload_bytes": 1486,
       "candidate_payload_bytes": 1486,
-      "same_payload_bytes": true,
       "same_codec_id": true,
       "baseline_peak_rss_bytes": 49668096,
       "candidate_peak_rss_bytes": 45395968,
       "peak_rss_delta_bytes": 4272128,
       "baseline_encode_seconds": 0.315128,
       "candidate_encode_seconds": 0.299731,
-      "candidate_roundtrip_exact": true
+      "candidate_roundtrip_exact": true,
+      "same_payload_size": true,
+      "payload_sha256_checked": false
     },
     {
       "corpus": "logs",
       "baseline_payload_bytes": 3793,
       "candidate_payload_bytes": 3793,
-      "same_payload_bytes": true,
       "same_codec_id": true,
       "baseline_peak_rss_bytes": 49643520,
       "candidate_peak_rss_bytes": 45346816,
       "peak_rss_delta_bytes": 4296704,
       "baseline_encode_seconds": 0.308891,
       "candidate_encode_seconds": 0.296327,
-      "candidate_roundtrip_exact": true
+      "candidate_roundtrip_exact": true,
+      "same_payload_size": true,
+      "payload_sha256_checked": false
     },
     {
       "corpus": "multilingual",
       "baseline_payload_bytes": 1021,
       "candidate_payload_bytes": 1021,
-      "same_payload_bytes": true,
       "same_codec_id": true,
       "baseline_peak_rss_bytes": 48709632,
       "candidate_peak_rss_bytes": 44584960,
       "peak_rss_delta_bytes": 4124672,
       "baseline_encode_seconds": 0.225257,
       "candidate_encode_seconds": 0.218124,
-      "candidate_roundtrip_exact": true
+      "candidate_roundtrip_exact": true,
+      "same_payload_size": true,
+      "payload_sha256_checked": false
     },
     {
       "corpus": "random",
       "baseline_payload_bytes": 1048576,
       "candidate_payload_bytes": 1048576,
-      "same_payload_bytes": true,
       "same_codec_id": true,
       "baseline_peak_rss_bytes": 28950528,
       "candidate_peak_rss_bytes": 28934144,
       "peak_rss_delta_bytes": 16384,
       "baseline_encode_seconds": 0.004559,
       "candidate_encode_seconds": 0.004655,
-      "candidate_roundtrip_exact": true
+      "candidate_roundtrip_exact": true,
+      "same_payload_size": true,
+      "payload_sha256_checked": false
     }
   ],
   "results": [
@@ -326,6 +335,6 @@
       "source_sha256": "bcff491aedd31efcb98fdaf6e76ec8c4e4205cecb2066f86a816b40b2deb81c8"
     }
   ],
-  "interpretation": "BMTF v14 reuses the shifted-position scratch array as the next rank array after counting sort. Transform and archive payload should remain byte-identical. Process peak RSS is measured in isolated child processes and can vary with allocator/runtime noise.",
+  "interpretation": "This historical run establishes equal hybrid payload sizes and equal codec IDs, not full archive payload byte identity, because it did not record payload hashes. Exact BMTF transform output equality is tested separately in tests/unit/test_bmtf_memory_v14.py. A newer multi-size benchmark adds payload SHA-256 verification.",
   "average_rss_saved_per_bmtf_active_corpus_bytes": 4143104
 }

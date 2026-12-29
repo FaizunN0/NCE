@@ -21,17 +21,17 @@ Dengan demikian, v14 menggunakan tiga array `uint32` besar, bukan empat. Penghem
 Linux x86-64, Python 3.11.18, chunk target 1 MiB, tujuh korpus diagnostik. Baseline dan kandidat dijalankan dalam proses terpisah.
 
 - 14/14 proses exact round-trip.
-- 7/7 pasangan menghasilkan payload byte-identik dan codec ID identik.
+- 7/7 pasangan menghasilkan **ukuran payload** dan codec ID yang sama. Catatan penting: benchmark awal belum merekam SHA-256 payload arsip, sehingga tidak membuktikan byte payload hybrid identik. Kesamaan byte output transform BMTF diuji terpisah oleh `test_exact_transform_output_matches_v13`.
 - Pada enam korpus yang menjalankan BMTF, peak RSS proses turun rata-rata **4.143.104 byte (3,95 MiB)** per proses. Rentang penurunan terukur sekitar 3,77–4,10 MiB.
 - Rata-rata peak RSS proses pada enam korpus itu sekitar 47,04 MiB untuk v13 dan 43,08 MiB untuk v14 (sekitar 8,4% lebih rendah).
 - Pada random, transform BMTF tidak dipilih; selisih 16 KiB diperlakukan sebagai variasi kecil proses/allocator, bukan manfaat algoritma.
 - Ukuran hybrid dan codec ID tidak berubah pada semua korpus.
 
-Angka RSS adalah peak proses terisolasi, bukan alokasi BMTF yang diukur langsung. Hasil perlu diulang pada ukuran chunk dan mesin lain sebelum menjadi klaim lintas-platform.
+Angka RSS adalah peak proses terisolasi, bukan alokasi BMTF yang diukur langsung. Hasil perlu diulang pada ukuran chunk dan mesin lain sebelum menjadi klaim lintas-platform. Benchmark lanjutan sekarang memverifikasi SHA-256 payload secara langsung dan mengulang pasangan baseline/kandidat.
 
 ## Keputusan
 
-Ini peningkatan penggunaan RAM bagi kandidat Block Transform: output kompresi tetap sama, sementara peak RSS turun pada korpus tempat BMTF berjalan. V14 tetap eksperimen. Jangan mengganti backend default sebelum benchmark ARM/Android, ukuran chunk lain, dan beberapa pengulangan RSS selesai.
+Ini peningkatan penggunaan RAM bagi kandidat Block Transform: ukuran payload dan codec terpilih tetap sama dalam benchmark awal, sementara peak RSS turun pada korpus tempat BMTF berjalan. V14 tetap eksperimen. Jangan mengganti backend default sebelum benchmark ARM/Android, ukuran chunk lain, dan beberapa pengulangan RSS selesai.
 
 ## Source, tes, benchmark
 
