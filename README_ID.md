@@ -2,7 +2,9 @@
 
 NCE adalah engine arsip terkompresi **lossless** berbasis format `.nce`, dengan penyimpanan berbentuk chunk dan indeks objek. Tujuannya bukan sekadar membungkus ZIP, tetapi membangun format dan codec sendiri yang dapat diverifikasi, diperbarui, dan dibaca per rentang.
 
-**Status: alpha/eksperimental.** Hasil kompresi bergantung pada jenis data. Angka benchmark saat ini berasal dari korpus sintetis buatan untuk pengujian, bukan jaminan untuk semua file.
+**Model pengembangan: Stabil dan Eksperimen.** NCE masih dalam pengembangan awal, tetapi tidak memakai label tahap Alpha/Beta untuk jalur pengembangan baru. Jalur **Stabil** adalah acuan publik di `main`; jalur **Eksperimen** berisi patch berbasis Stabil yang hanya dapat dipromosikan setelah terbukti lebih baik dan lulus gerbang kompatibilitas, kebenaran, performa, RAM, serta stabilitas. Hasil kompresi bergantung pada jenis data; benchmark sintetis bukan jaminan untuk semua file.
+
+Lihat [aturan dua jalur dan syarat promosi](docs/architecture/NCE_VERSION_TRACKS_ID.md).
 
 ## Pilih edisi yang sesuai
 
@@ -42,8 +44,19 @@ NCE sedang diarahkan menjadi satu archive engine dengan empat peran spesialis: C
 
 - [Rancangan tim empat peran engine](docs/architecture/NCE_ENGINE_TEAM_ARCHITECTURE_V1_ID.md)
 - [Eksperimen LZSS native chain-search v15](docs/research/NCE_NATIVE_LZSS_CHAIN_V15_ID.md)
+- [Eksperimen BMTF native memory v14](docs/research/NCE_NATIVE_BMTF_MEMORY_V14_ID.md)
+
+BMTF v14 menunjukkan penurunan peak RSS proses rata-rata 3,95 MiB pada enam fixture yang menjalankan BMTF, tanpa mengubah payload atau codec yang dipilih. Ini bukti peningkatan efisiensi memori pada pengujian Linux x86-64, tetapi belum menjadi backend Stabil dan belum divalidasi di Android/ARM.
 
 LZSS v15 sudah lulus 49/49 round-trip dan CI empat versi Python. Depth 64 menghemat 5.356 B pada payload LZSS mandiri di tujuh fixture sintetis, tetapi belum mengubah ukuran hybrid NCE. V15 tetap eksperimen dan tidak mengubah jalur produksi.
+
+## Jalur versi dan rilis
+
+- **Stabil**: source yang direkomendasikan untuk pengguna umum dan menjadi pembanding resmi.
+- **Eksperimen**: patch pengembangan yang harus dibuktikan lebih baik daripada Stabil sebelum dipilih untuk rilis berikutnya.
+- Penamaan historis seperti `1.4.3-alpha.1` tetap dipertahankan pada catatan lama agar riwayat dan tag tidak berubah. Penamaan jalur baru memakai **Stabil** atau **Eksperimen**, bukan label Alpha/Beta.
+
+Aturan lengkap: [NCE Version Tracks](docs/architecture/NCE_VERSION_TRACKS_ID.md).
 
 ## Versi
 

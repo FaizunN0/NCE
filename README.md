@@ -2,7 +2,9 @@
 
 **NCE** is an offline-first, lossless, chunk-indexed archive engine. It uses a custom `.nce` container, native C11 codec components, and a Python standard-library control layer. No third-party Python packages or PIP installation are required.
 
-> **Status: experimental alpha.** NCE is being actively developed. Benchmark ratios depend strongly on the data. The supplied benchmark fixtures are synthetic and do not guarantee similar results for arbitrary files.
+> **Development tracks: Stable and Experimental.** NCE is in early development, but new development is organized by two tracks rather than Alpha/Beta labels. **Stable** on `main` is the public reference. **Experimental** contains patches based on Stable; a patch is promoted only after measured improvement and passing compatibility, correctness, performance, memory, and stability gates. Compression results depend on the input; synthetic fixtures are not universal guarantees.
+
+See the [two-track version and promotion policy](docs/architecture/NCE_VERSION_TRACKS_ID.md).
 
 ## Choose your edition
 
@@ -44,6 +46,14 @@ python -B nce.py extract archive.nce OBJECT_ID restored.txt
 ## Change the default edition
 
 The file `nce_edition.json` controls the default profile for that copy of NCE. Choose one of `low-memory`, `balanced`, `maximum-ratio`, or `swarm`. You can still override it per command with `--profile`, or select another profile inside the TUI.
+
+## Development tracks
+
+- **Stable** (`main`): the public reference build, with known issues reduced and compatibility protected.
+- **Experimental** (`experiment/*`): focused patches based on the current Stable baseline. They are not release builds and do not replace Stable automatically.
+- Historical identifiers such as `1.4.3-alpha.1` remain unchanged in the version history. New track naming uses Stable and Experimental rather than Alpha/Beta labels.
+
+A patch is eligible for the next Stable only after reproducible A/B evidence, full tests, archive compatibility, and target-device validation. Read the [version-track policy](docs/architecture/NCE_VERSION_TRACKS_ID.md).
 
 ## Versions
 

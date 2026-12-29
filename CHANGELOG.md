@@ -2,6 +2,13 @@
 
 This file summarizes user-visible changes. Detailed release notes are in [release patch notes](docs/releases/patch-notes/).
 
+## Unreleased — track policy and research updates (2026-12-29)
+
+- Defined NCE's two development tracks: Stable (`main`) and Experimental (`experiment/*`), replacing Alpha/Beta labels for new track communication while preserving historical version identifiers.
+- Added a promotion gate: exact round-trip, stable archive compatibility, corruption/bounds tests, complete size accounting, repeated performance/RSS benchmarks, CI, and Android/ARM device validation before promotion.
+- Clarified that selected proven patches, not an entire experimental branch, move into the next Stable version.
+- BMTF v14 remains an Experimental candidate: Linux x86-64 A/B data shows lower peak process RSS on six BMTF-active fixtures with identical payloads; Android/ARM validation is still pending.
+
 ## Unreleased — research updates (2026-12-28)
 
 - Added the experimental DPT1 columnar residual layout (wire v2), while preserving wire v1 decoding.
