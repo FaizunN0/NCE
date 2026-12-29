@@ -37,7 +37,7 @@ See [NCE Engine Team Architecture v1](NCE_ENGINE_TEAM_ARCHITECTURE_V1_ID.md).
 
 ## Experimental results — not yet promoted
 
-- **BMTF v14 scratch reuse:** 14/14 isolated exact round-trips; 7/7 hybrid payloads and codec IDs identical to baseline. Six BMTF-active Linux x86-64 fixtures show a mean 3.95 MiB reduction in process peak RSS. Android/ARM and different chunk sizes remain unvalidated.
+- **BMTF v14 scratch reuse:** 14/14 isolated exact round-trips; 7/7 hybrid payload sizes and codec IDs match baseline; the original report did not hash archive payload bytes. Six BMTF-active Linux x86-64 fixtures show a mean 3.95 MiB reduction in process peak RSS. Android/ARM and different chunk sizes remain unvalidated.
 - **LZSS v15 chain search:** depth 64 reduces standalone LZSS payload by 5.55% on seven synthetic fixtures, but the complete hybrid archive size did not change. Not a demonstrated archive-level improvement.
 - **Drawing/DPT1:** 168/168 diagnostic cases round-trip exactly; best selected route reduced those synthetic diagnostic totals by 4.27%. It is not integrated into the stable archive writer.
 - **Four-role coordinator:** documented architecture proposal; not yet a production scheduler.
