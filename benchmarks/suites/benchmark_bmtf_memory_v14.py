@@ -48,7 +48,8 @@ def child(corpus: str, size: int, mode: str) -> dict[str, object]:
     if restored != raw or hashlib.sha256(restored).hexdigest() != source_digest:
         raise SystemExit("hybrid BMTF memory profile failed exact round-trip")
     return {
-        "corpus": corpus, "mode": mode, "target_chunk_bytes": size,\n        "input_bytes": len(raw),
+        "corpus": corpus, "mode": mode, "target_chunk_bytes": size,
+        "input_bytes": len(raw),
         "source_sha256": source_digest, "payload_bytes": len(payload),
         "payload_sha256": hashlib.sha256(payload).hexdigest(),
         "codec_id": codec_id, "raw_fallback": bool(raw_fallback),
@@ -119,11 +120,13 @@ def main() -> int:
         for corpus in CORPORA:
             for repeat in range(1, args.repeats + 1):
                 baseline = next(row for row in results if row["target_chunk_bytes"] == size and row["corpus"] == corpus and row["repeat"] == repeat and row["mode"] == "baseline")
-                candidate = next(row for row in results if row["size_bytes"] == size and row["corpus"] == corpus and row["repeat"] == repeat and row["mode"] == "candidate")
+                candidate = next(row for row in results if row["target_chunk_bytes"] == size and row["corpus"] == corpus and row["repeat"] == repeat and row["mode"] == "candidate")
                 same_size = baseline["payload_bytes"] == candidate["payload_bytes"]
                 same_hash = baseline["payload_sha256"] == candidate["payload_sha256"]
                 comparison.append({
-                    "target_chunk_bytes": size, "corpus": corpus, "repeat": repeat,\n                    "baseline_input_bytes": baseline["input_bytes"],\n                    "candidate_input_bytes": candidate["input_bytes"],
+                    "target_chunk_bytes": size, "corpus": corpus, "repeat": repeat,
+                    "baseline_input_bytes": baseline["input_bytes"],
+                    "candidate_input_bytes": candidate["input_bytes"],
                     "baseline_payload_bytes": baseline["payload_bytes"],
                     "candidate_payload_bytes": candidate["payload_bytes"],
                     "same_payload_size": same_size, "same_payload_sha256": same_hash,
