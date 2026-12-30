@@ -130,6 +130,12 @@ jobs:
           python -B -m unittest tests.unit.test_bmtf_memory_v14 -v
           python -B benchmarks/suites/benchmark_bmtf_memory_v14.py --sizes 262144,1048576,4194304 --repeats 2 --output /tmp/nce-bmtf-memory-v14-multisize.json
           python -B -c "import json; d=json.load(open('/tmp/nce-bmtf-memory-v14-multisize.json', encoding='utf-8')); s=d['summary']; assert s['cases'] == 84; assert s['pairs'] == 42; assert s['exact_roundtrip_cases'] == 84; assert s['payload_size_equal_pairs'] == 42; assert s['payload_identical_pairs'] == 42; assert s['codec_identical_pairs'] == 42"
+      - name: Test experimental compact LZHF header NHL2
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B -m unittest tests.unit.test_lzhf_compact_v14 -v
+          python -B benchmarks/suites/benchmark_lzhf_compact_v14.py --size 262144 --output /tmp/nce-lzhf-compact-v14.json
+          python -B -c "import json; d=json.load(open('/tmp/nce-lzhf-compact-v14.json', encoding='utf-8')); assert len(d['results']) == 14; assert all(r['all_available_strategies_exact'] for r in d['results']); assert all(row['candidate_exact'] for row in d['comparison'] if row['applicable'])"
       - name: Sweep actual hybrid codec winners across data types
         if: matrix.python-version == '3.11'
         run: |
