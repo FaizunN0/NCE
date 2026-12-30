@@ -9,6 +9,7 @@ from __future__ import annotations
 import struct
 from nce_lzhf_native_v13 import NativeLZHFCodecV13
 from nce_worddict_native_v13 import NativeWordDictV13
+from nce.native.bmtf_memory_v14 import NativeBMTFMemoryV14
 from nce_bmtf_native_v13 import NativeBMTFV13
 
 MAGIC = b"NCB1"
@@ -35,7 +36,7 @@ def encode_prepared(raw_size: int, prepared, codec=None):
     intermediate[prefix_size + 4:] = nwd_transformed
     del prepared, nwd_prefix, nwd_transformed
 
-    bmtf_prepared = NativeBMTFV13().transform(intermediate)
+    bmtf_prepared = NativeBMTFMemoryV14().transform(intermediate)
     del intermediate
     if bmtf_prepared is None:
         return None

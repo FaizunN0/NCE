@@ -36,8 +36,8 @@ def child(corpus: str, size: int, mode: str) -> dict[str, object]:
     if mode == "candidate":
         from nce.native.bmtf_memory_v14 import NativeBMTFMemoryV14
         codec_class = NativeBMTFMemoryV14
-    bmtf_module.NativeBMTFV13 = codec_class
-    combined_module.NativeBMTFV13 = codec_class
+    bmtf_module.NativeBMTFMemoryV14 = codec_class
+    combined_module.NativeBMTFMemoryV14 = codec_class
 
     raw = _corpus(corpus, size)
     source_digest = hashlib.sha256(raw).hexdigest()

@@ -45,7 +45,7 @@ class NativeBMTFMemoryTests(unittest.TestCase):
     def test_ncb1_intermediate_uses_writable_buffer(self):
         fake_bmtf = _FakeBMTF()
         prepared = (b"NWD1-dictionary", b"transformed-word-data")
-        with patch("nce.core.combined_v13.NativeBMTFV13", return_value=fake_bmtf):
+        with patch("nce.core.combined_v13.NativeBMTFMemoryV14", return_value=fake_bmtf):
             result = encode_prepared(512, prepared, _FakeLZHF())
         self.assertIsInstance(result, bytes)
         self.assertEqual(result[:4], b"NCB1")
