@@ -8,6 +8,7 @@ from nce.native.lzhf_compact_v14 import (
     NHL1_MAGIC,
     NHL2_MAGIC,
     NativeLZHFCompactV14,
+    TABLE_BYTES,
     _decode_sparse_table,
     _encode_sparse_table,
 )
@@ -33,16 +34,20 @@ class NativeLZHFCompactV14Tests(unittest.TestCase):
         self.assertLess(len(new_stream), len(old_stream))
         self.assertEqual(compact.decompress(new_stream, len(raw)), raw)
 
-    def test_dense_or_incompressible_table_keeps_legacy_nhl1(self):
-        raw = random.Random(0x4E4345).randbytes(8192)
-        baseline = NativeLZHFCodecV13()
-        compact = NativeLZHFCompactV14(baseline)
-        old_stream = baseline.compress(raw)
-        new_stream = compact.compress(raw)
+    def test_rle_expansion_keeps_legacy_nhl1(self):
+        table = bytes(1 if index % 2 == 0 else 0 for index in range(TABLE_BYTES))
+        self.assertGreater(len(_encode_sparse_table(table)), TABLE_BYTES)
+        legacy_stream = NHL1_MAGIC + table + b"test-bitstream"
 
-        self.assertTrue(old_stream.startswith(NHL1_MAGIC))
-        self.assertEqual(new_stream, old_stream)
-        self.assertEqual(compact.decompress(new_stream, len(raw)), raw)
+        class FixedLegacyCodec:
+            def compress(self, raw):
+                return legacy_stream
+
+            def decompress(self, encoded, expected_size):
+                return encoded
+
+        compact = NativeLZHFCompactV14(FixedLegacyCodec())
+        self.assertEqual(compact.compress(b"input"), legacy_stream)
 
     def test_compact_decoder_reads_legacy_nhl1(self):
         raw = (b"legacy NCE LZHF stream must remain readable.\n" * 512)
