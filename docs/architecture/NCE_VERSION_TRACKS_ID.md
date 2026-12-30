@@ -54,7 +54,7 @@ Uji HP bukan bagian dari pekerjaan Eksperimen dan bukan alasan untuk memasukkan 
 - Kandidat: `candidate/stable-next`.
 - Patch pertama: BMTF v14 scratch reuse; NBM1 output dan codec IDs 0–5 tetap.
 - Bukti A/B Linux x86-64: 84/84 exact round-trips; 42/42 payload SHA/size/codec sama; median peak-RSS turun 0.89/3.95/16.05 MiB pada target chunk 256 KiB/1 MiB/4 MiB.
-- CI Kandidat dan benchmark arsip penuh masih harus lulus sebelum siap diuji pengguna.
+- CI Kandidat 4/4 versi Python, seluruh unit/integration suite, tes arsip, dan A/B arsip penuh sudah lulus. Patch siap untuk keputusan promosi ke Stabil; uji HP tetap ditunda sampai benar-benar berada di Stable.
 - NHL2 tidak disertakan karena decoder lama tidak mengenal header barunya.
 
 ## Prinsip

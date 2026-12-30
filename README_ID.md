@@ -42,7 +42,9 @@ python -B nce.py verify arsip.nce
 
 Patch BMTF v14 dipilih untuk diuji di `candidate/stable-next`. Dalam benchmark Linux x86-64 terpisah: 84/84 proses exact round-trip dan 42/42 pasangan menyamakan ukuran + SHA-256 payload serta codec ID. Median pengurangan peak RSS proses: 0,89 MiB pada chunk 256 KiB, 3,95 MiB pada 1 MiB, dan 16,05 MiB pada 4 MiB. Ini hasil fixture diagnostik, bukan jaminan untuk semua file.
 
-Uji arsip penuh dan CI untuk branch Kandidat masih berjalan. Pengujian HP sengaja ditunda sampai kandidat lulus seluruh tes dan siap diuji pengguna.
+**CI Kandidat lulus 4/4 versi Python (3.10–3.13)**, termasuk seluruh unit/integration suite dan benchmark arsip penuh. Pengujian arsip penuh 14/14 exact round-trip dan verify lulus; 7/7 pasangan mempertahankan hash payload, codec ID, dan ukuran arsip. Peak RSS turun pada 6 dari 7 korpus, sementara data acak naik sekitar 56 KiB. Snapshot: [A/B arsip penuh](benchmarks/results/nce_bmtf_v14_full_archive_ab_20261230.json).
+
+Branch ini sudah melewati gerbang rekayasa 1–5 untuk patch BMTF v14. Namun, ia belum menjadi Stabil publik. Pengujian HP hanya dilakukan setelah patch dipromosikan ke Stabil.
 
 ## Versi
 

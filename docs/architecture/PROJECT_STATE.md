@@ -28,15 +28,16 @@ Linux x86-64, Python 3.11.18; seven deterministic diagnostic corpora; target chu
 
 Snapshot: [BMTF v14 multi-size A/B](../../benchmarks/results/nce_bmtf_memory_v14_multisize_repeat2_20261230.json).
 
-## Remaining Candidate gates
+## Candidate validation result
 
-1. Restore remaining bundled fixtures with strict Base64/gzip/SHA-256 validation.
-2. Complete full unit/integration CI on Python 3.10–3.13.
-3. Pass full-archive BMTF+LZHF and NCB1 exact read-back and verify tests.
-4. Pass candidate full-archive A/B: matching payload SHA, codec IDs and archive sizes versus v13, with exact read/verify.
-5. Recheck CLI/TUI, packaging, old archive fixtures, corruption handling, and resource regressions.
+- CI run [52738295435](https://github.com/FaizunN0/NCE/actions/runs/52738295435) passed on Python 3.10, 3.11, 3.12, and 3.13.
+- Full unit/integration suite and both entry points passed.
+- BMTF+LZHF and NCB1 archive integration exact round-trip and verify passed.
+- Full-archive A/B at 1 MiB: 14/14 exact round-trip and verify; 7/7 pairs have identical payload SHA-256, codec ID and complete archive size.
+- Peak RSS decreased for six diagnostic corpora; random data was 56 KiB higher. This variation is recorded rather than hidden.
+- Existing archive fixture compatibility and corruption tests are included in the successful suite.
 
-Only after all five gates pass will this branch be ready for the user's manual HP test. No Android/ARM test is part of the current engineering phase.
+The BMTF v14 patch has passed the engineering gates for the Candidate. What remains is a **release decision**: whether to promote this selected patch from Candidate to the public Stable branch. HP testing is still deferred until it is on Stable. No Android/ARM testing was run.
 
 ## Research excluded from this Candidate
 

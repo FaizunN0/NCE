@@ -29,7 +29,9 @@ Snapshot: [nce_bmtf_memory_v14_multisize_repeat2_20261230.json](../../benchmarks
 
 ## Uji pada Kandidat
 
-Branch `candidate/stable-next` mengaktifkan v14 pada encoder hybrid dan mempertahankan decoder v13. Tes arsip penuh BMTF+LZHF dan NCB1 serta A/B full-archive sedang dijalankan dalam CI kandidat. Status promosi menunggu seluruh regresi arsip, CLI/TUI, packaging, dan tes korupsi.
+Branch `candidate/stable-next` mengaktifkan v14 pada encoder hybrid dan mempertahankan decoder v13. CI Kandidat [52738295435](https://github.com/FaizunN0/NCE/actions/runs/52738295435) lulus 4/4 versi Python. Seluruh unit/integration suite, entry points, BMTF+LZHF dan NCB1 archive integration tests lulus. Full-archive A/B di 1 MiB mencatat 14/14 exact round-trip dan verify; 7/7 pasangan mempertahankan payload SHA-256, codec ID, serta ukuran arsip. Peak RSS turun pada enam korpus dan naik 56 KiB pada data acak.
+
+Snapshot kandidat: [full-archive A/B](../../benchmarks/results/nce_bmtf_v14_full_archive_ab_20261230.json).
 
 Uji HP hanya dilakukan setelah seluruh gerbang Kandidat lulus.
 
