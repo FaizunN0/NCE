@@ -206,13 +206,6 @@
   },
   {
     "bundle_files": [
-      "phrase_dictionary_benchmark.json.gz.b64"
-    ],
-    "target": "benchmarks/results/phrase_dictionary_benchmark.json",
-    "sha256": "2a632a4f57d845af20cb24ed053ff32b3688fdd71959c259e65a9caee8b325d9"
-  },
-  {
-    "bundle_files": [
       "release_examples_v13.json.gz.b64"
     ],
     "target": "benchmarks/results/release_examples_v13.json",
