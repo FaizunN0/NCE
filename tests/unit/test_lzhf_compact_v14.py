@@ -15,7 +15,7 @@ from nce.native.lzhf_compact_v14 import (
 
 class NativeLZHFCompactV14Tests(unittest.TestCase):
     def test_sparse_table_roundtrip_and_expected_size(self):
-        table = bytes([0] * 240 + [3, 4, 5, 0] + [0] * 280 + [2, 0, 7])
+        table = bytes([0] * 240 + [3, 4, 5, 0] + [0] * 282 + [2, 0, 7])
         encoded = _encode_sparse_table(table)
         self.assertEqual(_decode_sparse_table(encoded), table)
         with self.assertRaises(ValueError):
