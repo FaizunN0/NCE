@@ -252,12 +252,5 @@
     ],
     "target": "benchmarks/suites/benchmark_compression_v13.py",
     "sha256": "e51efea0e890aa7ed7920d91a8f591aacdc8911f590f526f439135ed3cfa3352"
-  },
-  {
-    "bundle_files": [
-      "benchmark_nwd_decode_v142.py.gz.b64"
-    ],
-    "target": "benchmarks/suites/benchmark_nwd_decode_v142.py",
-    "sha256": "f87668bbc5e0c3f8ed2fb577e11f0dcc442f977311665aff165bb4eba55daf18"
   }
 ]
