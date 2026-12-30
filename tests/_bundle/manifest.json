@@ -234,13 +234,6 @@
   },
   {
     "bundle_files": [
-      "wide_threshold_benchmark.json.gz.b64"
-    ],
-    "target": "benchmarks/results/wide_threshold_benchmark.json",
-    "sha256": "2d99e85879c92c4adcf8292045832849be7c403a2ca29ae7ccb87b9950f060a6"
-  },
-  {
-    "bundle_files": [
       "wide_window_benchmark.json.gz.b64"
     ],
     "target": "benchmarks/results/wide_window_benchmark.json",

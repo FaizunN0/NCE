@@ -2,10 +2,11 @@
 """NBM1 block-sorting transform + NCE NHL1 payload."""
 from __future__ import annotations
 import struct
+from nce.native.bmtf_memory_v14 import NativeBMTFMemoryV14
 from nce_bmtf_native_v13 import NativeBMTFV13
 
 def encode_candidate(raw:bytes,codec,direct_payload:bytes):
-    transformed=NativeBMTFV13().transform(raw)
+    transformed=NativeBMTFMemoryV14().transform(raw)
     if transformed is None:return None
     prefix,mtf_rle=transformed
     packed=codec.compress(mtf_rle)

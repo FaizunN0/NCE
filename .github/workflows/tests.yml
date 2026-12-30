@@ -27,6 +27,14 @@ jobs:
         run: python -B tools/restore_test_suite.py
       - name: Run full test suite (no PIP dependencies)
         run: python -B -m unittest discover -s tests -v
+      - name: Test selected BMTF v14 candidate patch
+        if: matrix.python-version == '3.11'
+        run: |
+          python -B -m unittest tests.unit.test_bmtf_memory_v14 -v
+          python -B -m unittest tests.unit.test_bmtf_native_memory_v13 -v
+          python -B -m unittest tests.integration.archive.test_bmtf_memory_v14_archive -v
+          python -B benchmarks/suites/benchmark_bmtf_memory_v14.py --size 1048576 --output /tmp/nce-bmtf-v14-full-archive.json
+          python -B -c "import json; d=json.load(open('/tmp/nce-bmtf-v14-full-archive.json', encoding='utf-8')); s=d['summary']; assert s['cases']==14; assert s['pairs']==7; assert s['exact_roundtrip_cases']==14; assert s['archive_verify_pass_cases']==14; assert s['payload_identical_pairs']==7; assert s['codec_identical_pairs']==7; assert s['archive_size_identical_pairs']==7"
       - name: Verify both entry points
         run: |
           python -B nce.py --help
