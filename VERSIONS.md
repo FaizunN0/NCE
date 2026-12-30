@@ -1,8 +1,23 @@
 # NCE versions and editions
 
+## Development tracks
+
+| Jalur | Branch | Makna |
+|---|---|---|
+| **Stabil** | `main` | Acuan publik dan baseline resmi |
+| **Eksperimen** | `experiment/*` | Patch terarah untuk memperbaiki Stabil |
+| **Kandidat** | `candidate/stable-next` | Patch terpilih dari baseline Stabil yang menjalani pemeriksaan akhir |
+
+Kandidat bukan rilis publik. Hanya patch yang lulus gerbang promosi yang dipindahkan ke Stabil berikutnya; seluruh branch Eksperimen tidak digabung otomatis.
+
+Label Alpha/Beta tidak digunakan untuk jalur pengembangan baru. Nomor versi dan tag historis tetap dipertahankan apa adanya.
+
+Lihat [kebijakan jalur versi](docs/architecture/NCE_VERSION_TRACKS_ID.md).
+
+
 NCE separates **engine version** from **edition/profile**. A release version identifies the source and compatibility baseline. An edition selects a default resource profile. Editions in the same release do not have different file formats.
 
-## Engine release history
+## Engine release history (historical identifiers preserved)
 
 | Version | Main change | Archive compatibility |
 |---|---|---|

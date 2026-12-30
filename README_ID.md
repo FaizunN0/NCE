@@ -2,7 +2,9 @@
 
 NCE adalah engine arsip terkompresi **lossless** berbasis format `.nce`, dengan penyimpanan berbentuk chunk dan indeks objek. Tujuannya bukan sekadar membungkus ZIP, tetapi membangun format dan codec sendiri yang dapat diverifikasi, diperbarui, dan dibaca per rentang.
 
-**Status: alpha/eksperimental.** Hasil kompresi bergantung pada jenis data. Angka benchmark saat ini berasal dari korpus sintetis buatan untuk pengujian, bukan jaminan untuk semua file.
+**Jalur pengembangan: Stabil, Eksperimen, dan Kandidat.** `main` tetap menjadi acuan publik Stabil. Branch `experiment/*` berisi patch yang sedang diuji. Branch `candidate/stable-next` menggabungkan patch terpilih dari baseline Stabil untuk pemeriksaan akhir, tetapi belum menjadi rilis publik. Hasil kompresi bergantung pada jenis data; benchmark sintetis bukan jaminan untuk semua file.
+
+Lihat [aturan jalur versi dan promosi](docs/architecture/NCE_VERSION_TRACKS_ID.md).
 
 ## Pilih edisi yang sesuai
 
@@ -36,6 +38,12 @@ python -B nce.py list arsip.nce
 python -B nce.py verify arsip.nce
 ```
 
+## Status Kandidat Stabil
+
+Patch BMTF v14 dipilih untuk diuji di `candidate/stable-next`. Dalam benchmark Linux x86-64 terpisah: 84/84 proses exact round-trip dan 42/42 pasangan menyamakan ukuran + SHA-256 payload serta codec ID. Median pengurangan peak RSS proses: 0,89 MiB pada chunk 256 KiB, 3,95 MiB pada 1 MiB, dan 16,05 MiB pada 4 MiB. Ini hasil fixture diagnostik, bukan jaminan untuk semua file.
+
+Uji arsip penuh dan CI untuk branch Kandidat masih berjalan. Pengujian HP sengaja ditunda sampai kandidat lulus seluruh tes dan siap diuji pengguna.
+
 ## Versi
 
 - v1.3.0-alpha: format arsip berindeks dan codec 0–5.
@@ -61,6 +69,11 @@ python -B benchmarks/suites/benchmark_compression_v13.py
 ```
 
 Korpus yang dibuat ulang adalah fixture baru dan tidak boleh dianggap identik byte dengan korpus laporan benchmark terdahulu.
+
+## Riset dan hasil
+
+- [Catatan riset BMTF v14](docs/research/NCE_NATIVE_BMTF_MEMORY_V14_ID.md)
+- [Snapshot A/B BMTF v14](benchmarks/results/nce_bmtf_memory_v14_multisize_repeat2_20261230.json)
 
 ## Struktur source
 

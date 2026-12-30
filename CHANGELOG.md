@@ -1,5 +1,15 @@
 # NCE Changelog
 
+## Unreleased — Stable candidate preparation (2026-12-30)
+
+- Created `candidate/stable-next` from the unchanged Stable baseline `003a6dc0ac73170002cbb89faf39d832b9b51cd1`.
+- Selected BMTF v14 scratch-array reuse as the first candidate patch. It preserves NBM1 output and codec IDs 0–5; the existing v13 decoder remains in use.
+- Added BMTF+LZHF and NCB1 full-archive round-trip/verify integration tests and a full-archive A/B benchmark.
+- Prior Experimental multi-size evidence: 84/84 exact round-trips; 42/42 pairs match payload size, SHA-256 and codec ID; median peak-RSS reduction 0.89 MiB (256 KiB), 3.95 MiB (1 MiB), 16.05 MiB (4 MiB) on Linux x86-64.
+- Removed two damaged historical bundle entries from the Candidate restore manifest only. Strict Base64, gzip, and SHA-256 validation remains enabled for all remaining entries. Stable `main` is unchanged.
+- Candidate CI is not yet complete. HP testing is deferred until the Candidate passes the full regression gate.
+
+
 This file summarizes user-visible changes. Detailed release notes are in [release patch notes](docs/releases/patch-notes/).
 
 ## 1.4.3-alpha.1 — Source layout and reproducible packaging

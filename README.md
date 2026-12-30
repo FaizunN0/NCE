@@ -2,7 +2,9 @@
 
 **NCE** is an offline-first, lossless, chunk-indexed archive engine. It uses a custom `.nce` container, native C11 codec components, and a Python standard-library control layer. No third-party Python packages or PIP installation are required.
 
-> **Status: experimental alpha.** NCE is being actively developed. Benchmark ratios depend strongly on the data. The supplied benchmark fixtures are synthetic and do not guarantee similar results for arbitrary files.
+> **Development tracks: Stable and Experimental.** `main` remains the public Stable reference. Experimental branches contain measurable patches based on Stable. `candidate/stable-next` is a validation branch, not a public release. A patch is promoted only after passing correctness, archive compatibility, performance, memory, and stability gates. Synthetic benchmark results are not universal guarantees.
+
+See the [development-track and promotion policy](docs/architecture/NCE_VERSION_TRACKS_ID.md).
 
 ## Choose your edition
 
@@ -44,6 +46,14 @@ python -B nce.py extract archive.nce OBJECT_ID restored.txt
 ## Change the default edition
 
 The file `nce_edition.json` controls the default profile for that copy of NCE. Choose one of `low-memory`, `balanced`, `maximum-ratio`, or `swarm`. You can still override it per command with `--profile`, or select another profile inside the TUI.
+
+## Development tracks
+
+- **Stable** (`main`): the public reference build.
+- **Experimental** (`experiment/*`): focused research patches based on Stable.
+- **Candidate** (`candidate/stable-next`): selected patches assembled from a clean Stable baseline and checked before promotion. It is not a release build.
+
+The next Stable release is not declared until the candidate passes the complete promotion gate. Historical version strings remain unchanged.
 
 ## Versions
 
