@@ -46,7 +46,7 @@ NCE sedang diarahkan menjadi satu archive engine dengan empat peran spesialis: C
 - [Eksperimen LZSS native chain-search v15](docs/research/NCE_NATIVE_LZSS_CHAIN_V15_ID.md)
 - [Eksperimen BMTF native memory v14](docs/research/NCE_NATIVE_BMTF_MEMORY_V14_ID.md)
 
-BMTF v14 menunjukkan penurunan peak RSS proses rata-rata 3,95 MiB pada enam fixture yang menjalankan BMTF, tanpa mengubah ukuran payload atau codec yang dipilih pada benchmark awal. Ini bukti peningkatan efisiensi memori pada pengujian Linux x86-64, tetapi belum menjadi backend Stabil dan belum divalidasi di Android/ARM.
+BMTF v14 telah lulus 84/84 proses multi-size exact round-trip dan 42/42 pasangan memiliki ukuran + SHA-256 payload serta codec ID yang sama. Median peak RSS turun 0,88 MiB (256 KiB), 4,01 MiB (1 MiB), dan 16,00 MiB (4 MiB) pada Linux x86-64. Tetap Eksperimen sampai tes regresi arsip selesai.
 
 LZSS v15 sudah lulus 49/49 round-trip dan CI empat versi Python. Depth 64 menghemat 5.356 B pada payload LZSS mandiri di tujuh fixture sintetis, tetapi belum mengubah ukuran hybrid NCE. V15 tetap eksperimen dan tidak mengubah jalur produksi.
 

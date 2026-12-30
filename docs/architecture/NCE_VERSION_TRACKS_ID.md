@@ -58,7 +58,7 @@ Jangan mengubah `main` atau membuat rilis publik hanya untuk menandai bahwa eksp
 
 | Patch/fitur | Bukti yang sudah ada | Keputusan sekarang |
 |---|---|---|
-| BMTF v14 scratch reuse | 14/14 exact round-trip; 7/7 ukuran payload dan codec sama (payload arsip belum di-hash pada benchmark awal); rata-rata peak RSS proses turun 3,95 MiB pada enam fixture BMTF aktif di Linux x86-64 | Kandidat kuat untuk uji lanjutan; belum siap dipromosikan karena Android/ARM dan ukuran chunk lain belum diuji |
+| BMTF v14 scratch reuse | 14/14 exact round-trip; 7/7 ukuran payload dan codec sama (payload arsip belum di-hash pada benchmark awal); rata-rata peak RSS proses turun 3,95 MiB pada enam fixture BMTF aktif di Linux x86-64 | Kandidat kuat untuk uji lanjutan; belum siap dipromosikan karena uji regresi arsip penuh, arsip lama, korupsi, dan batas decoder belum selesai. Uji HP menunggu kandidat Stabil |
 | LZSS v15 chain search | Payload LZSS mandiri turun 5,55% pada fixture sintetis, tetapi ukuran arsip hybrid NCE tidak berubah | Belum memberi peningkatan arsip; tetap eksperimen |
 | DPT1/Drawing | 168/168 exact round-trip; pengurangan 4,27% pada total fixture diagnostik terpilih | Tetap riset; belum masuk writer Stabil |
 | Coordinator empat peran | Pembagian tanggung jawab dan kontrak sudah didokumentasikan | Belum ada scheduler produksi yang boleh diklaim aktif |

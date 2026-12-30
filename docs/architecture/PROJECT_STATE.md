@@ -37,7 +37,7 @@ See [NCE Engine Team Architecture v1](NCE_ENGINE_TEAM_ARCHITECTURE_V1_ID.md).
 
 ## Experimental results — not yet promoted
 
-- **BMTF v14 scratch reuse:** 14/14 isolated exact round-trips; 7/7 hybrid payload sizes and codec IDs match baseline; the original report did not hash archive payload bytes. Six BMTF-active Linux x86-64 fixtures show a mean 3.95 MiB reduction in process peak RSS. Android/ARM and different chunk sizes remain unvalidated.
+- **BMTF v14 scratch reuse:** 84/84 exact round-trips across three target chunk sizes and two repeats; 42/42 hybrid payloads match by length + SHA-256 and codec ID. Median process peak RSS savings: 0.88 MiB (256 KiB), 4.01 MiB (1 MiB), 16.00 MiB (4 MiB), Linux x86-64. Archive-level compatibility regression gates still remain.
 - **LZSS v15 chain search:** depth 64 reduces standalone LZSS payload by 5.55% on seven synthetic fixtures, but the complete hybrid archive size did not change. Not a demonstrated archive-level improvement.
 - **Drawing/DPT1:** 168/168 diagnostic cases round-trip exactly; best selected route reduced those synthetic diagnostic totals by 4.27%. It is not integrated into the stable archive writer.
 - **Four-role coordinator:** documented architecture proposal; not yet a production scheduler.
@@ -48,7 +48,7 @@ Android/ARM/Termux, Windows, macOS, natural 1 GiB files, power-loss fault inject
 
 ## Next engineering gates
 
-1. Repeat BMTF v14 A/B across chunk sizes (including the Stable 256 KiB, 1 MiB, and 4 MiB profiles) and multiple isolated runs.
+1. Run full archive compatibility and corruption-regression tests with the BMTF candidate selected; preserve old-reader compatibility.
 2. Validate exact encode/decode compatibility and native C fallback behavior on Android/ARM/Termux.
 3. Compare the entire candidate pipeline against Stable using the same natural and synthetic corpus, reporting archive bytes, throughput, peak RSS, and failures.
 4. Run full archive regression tests against pre-existing Stable fixtures, not only isolated transform tests.
