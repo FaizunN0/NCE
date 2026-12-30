@@ -41,6 +41,8 @@ The full NCE archive worker was measured on seven 256 KiB deterministic diagnost
 
 Detailed snapshot: `benchmarks/results/nce_hybrid_codec_winners_v1_20261229.json`.
 
+- **NHL2 compact LZHF header:** 7/7 direct, 7/7 BMTF and 6/6 NCB1 streams round-trip; total payload savings 2,629 B / 1,741 B / 1,181 B on seven synthetic 256 KiB diagnostics. NHL2 is not readable by legacy v13 decoder; remains isolated pending explicit codec/format versioning.
+
 ## Experimental results — not yet promoted
 
 - **BMTF v14 scratch reuse:** 84/84 exact round-trips across three target chunk sizes and two repeats; 42/42 hybrid payloads match by length + SHA-256 and codec ID. Median process peak RSS savings: 0.88 MiB (256 KiB), 4.01 MiB (1 MiB), 16.00 MiB (4 MiB), Linux x86-64. Archive-level compatibility regression gates still remain.

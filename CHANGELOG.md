@@ -2,6 +2,10 @@
 
 This file summarizes user-visible changes. Detailed release notes are in [release patch notes](docs/releases/patch-notes/).
 
+## Unreleased — track policy and compression experiments (2026-12-30)
+
+- Added isolated NHL2 compact Huffman-table research. On seven 256 KiB diagnostic fixtures it saved 2,629 B on direct LZHF, 1,741 B on BMTF+LZHF, and 1,181 B on six applicable NCB1 cases; exact round-trip passed. NHL2 is not readable by the legacy v13 decoder and is not wired into the archive writer.
+
 ## Unreleased — track policy and research updates (2026-12-29)
 
 - Defined NCE's two development tracks: Stable (`main`) and Experimental (`experiment/*`), replacing Alpha/Beta labels for new track communication while preserving historical version identifiers.

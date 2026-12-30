@@ -34,6 +34,8 @@ Tes:
 
 ## Riset codec dan transform lain
 
+- [Native LZHF compact header v14 (NHL2)](NCE_NATIVE_LZHF_COMPACT_V14_ID.md) — RLE untuk tabel code-length Huffman; penghematan payload terukur, tetapi belum kompatibel dengan decoder lama dan belum diintegrasikan ke writer.
+
 | Dokumen | Ruang lingkup |
 |---|---|
 | [NCE native hybrid memory](NCE_NATIVE_HYBRID_MEMORY_V1_ID.md) | Lifecycle buffer, workspace memori, dan pilihan codec hybrid |
