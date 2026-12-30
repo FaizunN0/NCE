@@ -1,0 +1,197 @@
+{
+  "benchmark": "NCE hybrid codec corpus sweep v1",
+  "chunk_size_target_bytes": 262144,
+  "results": [
+    {
+      "archive_bytes": 1279,
+      "archive_savings_percent": 99.51210021972656,
+      "archive_to_raw_ratio": 0.004878997802734375,
+      "corpus": "repeated-text",
+      "pack_seconds": 0.079267,
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "process_peak_rss_bytes": 30896128,
+      "python": "3.11.18",
+      "raw_bytes": 262144,
+      "read_verify_seconds": 0.003649,
+      "restored_sha256": "4100f107c69849f8aa75b73b3dd0819c2b9f069742c3960283fb1b62f57250ff",
+      "roundtrip_exact": true,
+      "selected": [
+        {
+          "codec_id": 5,
+          "codec_name": "NCB1",
+          "payload_bytes": 812,
+          "raw_fallback": false
+        }
+      ],
+      "source_sha256": "4100f107c69849f8aa75b73b3dd0819c2b9f069742c3960283fb1b62f57250ff",
+      "verify_status": "PASS"
+    },
+    {
+      "archive_bytes": 3749,
+      "archive_savings_percent": 98.56986999511719,
+      "archive_to_raw_ratio": 0.014301300048828125,
+      "corpus": "structured-jsonl",
+      "pack_seconds": 0.095781,
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "process_peak_rss_bytes": 30826496,
+      "python": "3.11.18",
+      "raw_bytes": 262144,
+      "read_verify_seconds": 0.00466,
+      "restored_sha256": "b04a2a11a9148d298300b5fc63795301bc1ff351b900588d0c80e82bbc8f50e8",
+      "roundtrip_exact": true,
+      "selected": [
+        {
+          "codec_id": 4,
+          "codec_name": "BMTF+LZHF",
+          "payload_bytes": 3279,
+          "raw_fallback": false
+        }
+      ],
+      "source_sha256": "b04a2a11a9148d298300b5fc63795301bc1ff351b900588d0c80e82bbc8f50e8",
+      "verify_status": "PASS"
+    },
+    {
+      "archive_bytes": 2980,
+      "archive_savings_percent": 98.86322021484375,
+      "archive_to_raw_ratio": 0.0113677978515625,
+      "corpus": "csv",
+      "pack_seconds": 0.096593,
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "process_peak_rss_bytes": 30842880,
+      "python": "3.11.18",
+      "raw_bytes": 262144,
+      "read_verify_seconds": 0.004635,
+      "restored_sha256": "daddc2f7af24bf40a57613f5bc2d2e1fdb8ba50e73585fc503fdf42e3892cd50",
+      "roundtrip_exact": true,
+      "selected": [
+        {
+          "codec_id": 4,
+          "codec_name": "BMTF+LZHF",
+          "payload_bytes": 2523,
+          "raw_fallback": false
+        }
+      ],
+      "source_sha256": "daddc2f7af24bf40a57613f5bc2d2e1fdb8ba50e73585fc503fdf42e3892cd50",
+      "verify_status": "PASS"
+    },
+    {
+      "archive_bytes": 2002,
+      "archive_savings_percent": 99.23629760742188,
+      "archive_to_raw_ratio": 0.00763702392578125,
+      "corpus": "python-source",
+      "pack_seconds": 0.095686,
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "process_peak_rss_bytes": 31010816,
+      "python": "3.11.18",
+      "raw_bytes": 262144,
+      "read_verify_seconds": 0.004205,
+      "restored_sha256": "3c5dbff4432cd365f464f152e2c728850056be7ae57e0c6c23357ddf959b3ce4",
+      "roundtrip_exact": true,
+      "selected": [
+        {
+          "codec_id": 4,
+          "codec_name": "BMTF+LZHF",
+          "payload_bytes": 1535,
+          "raw_fallback": false
+        }
+      ],
+      "source_sha256": "3c5dbff4432cd365f464f152e2c728850056be7ae57e0c6c23357ddf959b3ce4",
+      "verify_status": "PASS"
+    },
+    {
+      "archive_bytes": 4021,
+      "archive_savings_percent": 98.46611022949219,
+      "archive_to_raw_ratio": 0.015338897705078125,
+      "corpus": "logs",
+      "pack_seconds": 0.096876,
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "process_peak_rss_bytes": 31019008,
+      "python": "3.11.18",
+      "raw_bytes": 262144,
+      "read_verify_seconds": 0.004329,
+      "restored_sha256": "d87a8b9e042d226de77e0fdc9e96842021e405656dfe13949aaab1e5239ad23e",
+      "roundtrip_exact": true,
+      "selected": [
+        {
+          "codec_id": 4,
+          "codec_name": "BMTF+LZHF",
+          "payload_bytes": 3563,
+          "raw_fallback": false
+        }
+      ],
+      "source_sha256": "d87a8b9e042d226de77e0fdc9e96842021e405656dfe13949aaab1e5239ad23e",
+      "verify_status": "PASS"
+    },
+    {
+      "archive_bytes": 1460,
+      "archive_savings_percent": 99.44304995002709,
+      "archive_to_raw_ratio": 0.0055695004997291546,
+      "corpus": "multilingual",
+      "pack_seconds": 0.073,
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "process_peak_rss_bytes": 30998528,
+      "python": "3.11.18",
+      "raw_bytes": 262142,
+      "read_verify_seconds": 0.00346,
+      "restored_sha256": "2cb91eb7ff4fb6bcab06b515f20ba442cee159ef861b3f2399d585c83b00641f",
+      "roundtrip_exact": true,
+      "selected": [
+        {
+          "codec_id": 5,
+          "codec_name": "NCB1",
+          "payload_bytes": 994,
+          "raw_fallback": false
+        }
+      ],
+      "source_sha256": "2cb91eb7ff4fb6bcab06b515f20ba442cee159ef861b3f2399d585c83b00641f",
+      "verify_status": "PASS"
+    },
+    {
+      "archive_bytes": 262604,
+      "archive_savings_percent": -0.17547607421875,
+      "archive_to_raw_ratio": 1.0017547607421875,
+      "corpus": "random",
+      "pack_seconds": 0.013458,
+      "platform": "Linux-7.0.0-1024-azure-x86_64-with-glibc2.43",
+      "process_peak_rss_bytes": 27652096,
+      "python": "3.11.18",
+      "raw_bytes": 262144,
+      "read_verify_seconds": 0.000732,
+      "restored_sha256": "d1a8292052bdccd5e930375b2492b1cdee4eac76daa2b2b3e27a99d0b1000908",
+      "roundtrip_exact": true,
+      "selected": [
+        {
+          "codec_id": 0,
+          "codec_name": "RAW",
+          "payload_bytes": 262144,
+          "raw_fallback": true
+        }
+      ],
+      "source_sha256": "d1a8292052bdccd5e930375b2492b1cdee4eac76daa2b2b3e27a99d0b1000908",
+      "verify_status": "PASS"
+    }
+  ],
+  "summary": {
+    "case_count": 7,
+    "exact_roundtrip_cases": 7,
+    "verified_cases": 7,
+    "selected_codec_distribution": {
+      "RAW": 1,
+      "LZSS": 0,
+      "LZHF": 0,
+      "NWD1+LZHF": 0,
+      "BMTF+LZHF": 4,
+      "NCB1": 2
+    }
+  },
+  "interpretation": "Generated deterministic corpora are diagnostic fixtures. Ratios are workload-specific and are not promises for arbitrary user files.",
+  "report_date": "2026-12-30",
+  "source_commit": "038c682189ac273b70b8239ce5e585db4a408fe2",
+  "github_actions_run": 52732269801,
+  "environment": {
+    "platform": "Linux x86-64 GitHub Actions",
+    "python": "3.11.18",
+    "chunk_size_target_bytes": 262144,
+    "corpus_set": "7 deterministic diagnostic corpora; BMTF v14 active in writer"
+  }
+}
