@@ -63,7 +63,7 @@ Jangan mengubah `main` atau membuat rilis publik hanya untuk menandai bahwa eksp
 | DPT1/Drawing | 168/168 exact round-trip; pengurangan 4,27% pada total fixture diagnostik terpilih | Tetap riset; belum masuk writer Stabil |
 | Coordinator empat peran | Pembagian tanggung jawab dan kontrak sudah didokumentasikan | Belum ada scheduler produksi yang boleh diklaim aktif |
 
-Dengan demikian, NCE sudah memiliki peningkatan terukur dibanding kandidat teknis sebelumnya pada bagian tertentu, khususnya penggunaan memori BMTF. Itu belum berarti seluruh mesin Eksperimen telah mengalahkan mesin Stabil pada semua beban kerja. Klaim global baru dibuat setelah uji pipeline penuh dan perangkat target selesai.
+Dengan demikian, NCE sudah memiliki peningkatan terukur pada efisiensi memori BMTF. Karakterisasi hybrid awal juga menunjukkan BMTF+LZHF menjadi pemenang pada empat korpus, NCB1 pada dua, dan RAW pada satu korpus acak. Ini menentukan area eksperimen berikutnya, tetapi belum membuktikan keunggulan global atas Stabil. Hasil dan batasan rinci dicatat dalam snapshot benchmark.
 
 ## 7. Penamaan versi baru
 

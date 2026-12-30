@@ -35,6 +35,12 @@ See [NCE Engine Team Architecture v1](NCE_ENGINE_TEAM_ARCHITECTURE_V1_ID.md).
 - Edition profiles: Low-Memory, Balanced, Maximum-Ratio, Swarm Experimental.
 - Unit/integration tests and GitHub Actions workflow.
 
+## Baseline hybrid characterization (2026-12-29)
+
+The full NCE archive worker was measured on seven 256 KiB deterministic diagnostic corpora. It passed 7/7 exact round-trips and 7/7 archive verification checks. Codec selection: BMTF+LZHF 4, NCB1 2, RAW 1, other codecs 0. Random data uses RAW; this avoids expansion but the archive metadata produced a small 0.175% overhead. The text ratios are specific to generated repetitive fixtures and must not be generalized to natural files.
+
+Detailed snapshot: `benchmarks/results/nce_hybrid_codec_winners_v1_20261229.json`.
+
 ## Experimental results — not yet promoted
 
 - **BMTF v14 scratch reuse:** 84/84 exact round-trips across three target chunk sizes and two repeats; 42/42 hybrid payloads match by length + SHA-256 and codec ID. Median process peak RSS savings: 0.88 MiB (256 KiB), 4.01 MiB (1 MiB), 16.00 MiB (4 MiB), Linux x86-64. Archive-level compatibility regression gates still remain.

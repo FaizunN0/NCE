@@ -28,6 +28,10 @@ Tes:
 
 - [Rancangan satu NCE dengan empat peran engine](../architecture/NCE_ENGINE_TEAM_ARCHITECTURE_V1_ID.md) — pembagian Core, Dictionary, Block Transform, Structural/Predictive, coordinator, dan backend C.
 
+## Baseline hybrid dan hasil pemilihan codec
+
+- [Hybrid codec winner sweep 2026-12-29](../../benchmarks/results/nce_hybrid_codec_winners_v1_20261229.json) — full archive pack/verify pada tujuh fixture diagnostik 256 KiB.
+
 ## Riset codec dan transform lain
 
 | Dokumen | Ruang lingkup |

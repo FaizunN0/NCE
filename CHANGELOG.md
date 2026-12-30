@@ -7,7 +7,8 @@ This file summarizes user-visible changes. Detailed release notes are in [releas
 - Defined NCE's two development tracks: Stable (`main`) and Experimental (`experiment/*`), replacing Alpha/Beta labels for new track communication while preserving historical version identifiers.
 - Added a promotion gate: exact round-trip, stable archive compatibility, corruption/bounds tests, complete size accounting, repeated performance/RSS benchmarks, CI, and Android/ARM device validation before promotion.
 - Clarified that selected proven patches, not an entire experimental branch, move into the next Stable version.
-- Expanded BMTF v14 to a 84-process multi-size A/B benchmark: all 42 pairs match on payload length, SHA-256, codec ID and exact round-trip; median process peak RSS savings are 0.88 MiB (256 KiB), 4.01 MiB (1 MiB), and 16.00 MiB (4 MiB) on Linux x86-64. Full archive regression gates remain before promotion.
+- Expanded BMTF v14 to an 84-process multi-size A/B benchmark: all 42 pairs match on payload length, SHA-256, codec ID and exact round-trip; median process peak RSS savings are 0.88 MiB (256 KiB), 4.01 MiB (1 MiB), and 16.00 MiB (4 MiB) on Linux x86-64. Full archive regression gates remain before promotion.
+- Recorded a seven-corpus full-archive hybrid characterization at 256 KiB: BMTF+LZHF wins 4 corpora, NCB1 wins 2, and RAW correctly handles random data; all seven archives round-trip and verify. Ratios are generated-fixture diagnostics only.
 
 ## Unreleased — research updates (2026-12-28)
 
